@@ -52,17 +52,17 @@ async function repositoryIssues(repo){
   if(!repo || !/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(repo)||/\/\.{1,2}$/.test(repo))return error('Enter a public repository as owner/name.',422)
   try{
     const response=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{
-      headers:{Accept:'application/vnd.github+json','User-Agent':'IssueLens-triage'},redirect:'error',signal:AbortSignal.timeout(8000)
+      headers:{Accept:'application/vnd.github+json','User-Agent':'IssueLens-triage'},redirect:'manual'
     })
     if(response.status===404)return error('Public repository not found.',404)
     if([403,429].includes(response.status))return error('GitHub limited requests. Paste titles manually or retry later.',429)
-    if(!response.ok)throw Error()
+    if(!response.ok)return error('GitHub returned HTTP '+response.status+'.',502)
     const rows=await response.json()
     const issues=rows.filter(r=>!r.pull_request&&valid(r.title)&&Number.isInteger(r.number)).map(r=>({
       number:r.number,title:r.title.replace(/[\r\n]+/g,' ').trim(),label:classify(r.title).label
     }))
     return json({repository:repo,issues})
-  }catch{return error('GitHub unavailable. Paste titles manually or retry later.',502)}
+  }catch(e){return error('GitHub unavailable ('+e.name+'). Paste titles manually or retry later.',502)}
 }
 export default {async fetch(request){
   const path=new URL(request.url).pathname
@@ -126,9 +126,16 @@ $('pull').onclick=async()=>{
  $('pull').disabled=true;$('imported').textContent='Loading open issues…'
  try{
   const response=await fetch('/api/issues?repo='+encodeURIComponent(repo))
-  const data=await response.json()
+  let data=await response.json()
+  if([429,502].includes(response.status)){
+   const direct=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{credentials:'omit'})
+   if(direct.ok){
+    const rows=await direct.json()
+    data={issues:rows.filter(r=>!r.pull_request).map(r=>({number:r.number,title:r.title.replace(/[\\r\\n]+/g,' ').trim()}))}
+   }
+  }
   if(token!==importVersion)return
-  if(!response.ok)throw Error(data.error)
+  if(data.error)throw Error(data.error)
   if(!data.issues.length)throw Error('No open issues among the latest 50 entries.')
   links=data.issues.map(i=>'https://github.com/'+repo+'/issues/'+i.number)
   $('list').value=data.issues.map(i=>i.title).join('\\n')
