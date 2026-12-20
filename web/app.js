@@ -7,7 +7,7 @@ const make=(el,tag,text='',cls='')=>{
 }
 const button=(el,text,fn)=>{const b=make(el,'button',text);b.onclick=fn;return b}
 const pct=v=>(100*v).toFixed(1)+'%'
-const sample=['Export fails with a KeyError on empty columns','Add support for dark mode','Update README with installation examples','Why does importing a dataframe raise an error?','CSV export raises KeyError for empty columns','App crashes when exporting a large CSV file','Add a dark theme to settings','Broken link in the installation guide']
+const sample=['Export fails with a KeyError on empty columns','Add support for dark mode','Update README with installation examples','Why does importing a dataframe raise an error?','CSV export raises KeyError for empty columns','App crashes when exporting a large CSV file','Add a dark theme to settings','Broken link in the installation guide','Application freezes during login','App hangs while signing in']
 let items=[],current,version=0,result,timer,report
 function notify(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
 async function api(path,body){
@@ -17,6 +17,17 @@ async function api(path,body){
  if(!res.ok)throw Object.assign(Error(data.error),{status:res.status})
  return data
 }
+let account=false
+const ready=api('session').then(info=>{
+ account=info.storage==='account'
+ const link=$('session')
+ if(info.hosted){
+  link.hidden=false
+  link.textContent=info.signedIn?'Sign out':'Sign in to sync'
+  link.href=(info.signedIn?'/signout-with-chatgpt':'/signin-with-chatgpt')+'?return_to=%2F'
+ }
+ $('storage').textContent=account?'Saves this title and decision to your account.':'Saved only in this browser.'
+}).catch(()=>{$('storage').textContent='Offline storage only.'})
 function visible(){
  return items.filter(i=>i.title.toLowerCase().includes($('search').value.toLowerCase())&&($('filter').value==='All'||Boolean(i.done)===($('filter').value==='Reviewed')))
 }
@@ -76,13 +87,15 @@ async function analyze(){
   }
   make(el,'h3','Similar issues')
   const matches=data.matches.filter(m=>m.similarity>0).slice(0,3)
-  if(!matches.length)make(el,'p','No shared terms. Add comparison titles below to check more reports.')
+  make(el,'small','Ranked by wording and meaning. Verify possible duplicates manually.')
+  if(!matches.length)make(el,'p','No matches. Add comparison titles below to check more reports.')
   for(const m of matches){
    const row=make(el,'div','','match')
    make(row,'b',pct(m.similarity))
    const origin=items.find(j=>j!==current&&j.title===m.text)
    if(origin?.url){const a=make(row,'a',m.text);a.href=origin.url;a.target='_blank';a.rel='noopener'}
    else make(row,'span',m.text)
+   make(el,'small','Words '+pct(m.lexical)+' · Meaning '+pct(m.semantic)+(m.concepts.length?' · '+m.concepts.slice(0,5).join(', '):''))
   }
   $('choice').value=current.done&&current.title===text?current.done:r.label
   $('review').hidden=false
@@ -146,15 +159,17 @@ $('save').onclick=async()=>{
  const row={title:$('text').value.trim(),label:$('choice').value,suggested:result.review.label,repo:target.repo,number:target.number,comparison:$('candidates').value,date:new Date().toISOString()}
  $('save').disabled=true
  try{
-  await store(a=>[row,...a].slice(0,100))
+  await ready
+  if(account)await api('history',{...row,comparison:undefined})
+  else await store(a=>[row,...a].slice(0,100))
   target.done=row.label;target.title=row.title;target.comparison=row.comparison
-  notify('Saved '+row.label+' in this browser')
+  notify('Saved '+row.label+(account?' to your account':' in this browser'))
   queue()
   if(version===v){
    const a=visible(),next=a.find(i=>!i.done&&items.indexOf(i)>items.indexOf(target))||a.find(i=>!i.done)
    if(next)select(next);else notify('Saved. No pending issues in this view.')
   }
- }catch{notify('Could not save. Check browser storage settings.')}
+ }catch{notify('Could not save. Check your connection or sign in again.')}
  finally{$('save').disabled=false}
 }
 function heading(el,title,description){
@@ -163,15 +178,16 @@ function heading(el,title,description){
  make(box,'h1',title);make(box,'p',description);return head
 }
 async function historyView(){
- const el=$('saved'),head=heading(el,'Review history','The latest 100 decisions in this browser. Export only reports you can share.')
- const rows=await store()
+ await ready
+ const el=$('saved'),head=heading(el,'Review history','The latest 100 decisions '+(account?'in your account':'in this browser')+'. Export only reports you can share.')
+ const rows=account?(await api('history')).rows:await store()
  if(!rows.length){make(el,'div','No saved decisions yet. Save a label in Review to start.','panel');return}
  const actions=make(head,'div','','actions')
  button(actions,'Export labels',()=>{
   const blob=new Blob([JSON.stringify(rows.map(({title,label,suggested})=>({title,label,suggested})),null,2)],{type:'application/json'})
   const link=document.createElement('a');link.download='reviews.json';link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  })
- button(actions,'Clear',async()=>{if(confirm('Delete your saved review history?')){await store(()=>[]);for(const i of items)delete i.done;queue();historyView()}})
+ button(actions,'Clear',async()=>{if(confirm('Delete your saved review history?')){if(account)await api('history',{operation:'clear'});else await store(()=>[]);for(const i of items)delete i.done;queue();historyView()}})
  const panel=make(el,'div','','panel')
  for(const row of rows){
   const line=make(panel,'div','','record')
@@ -225,10 +241,10 @@ async function lab(){
  }
 }
 function docs(){
- const el=$('docs');heading(el,'API reference','Send JSON to '+location.origin+'. No API key required.')
+ const el=$('docs');heading(el,'API reference','Send JSON to '+location.origin+'. Public inference. History requires sign-in.')
  const panel=make(el,'div','','panel')
  for(const [path,description] of Object.entries({
- 'GET /health':'Service status.','GET /api/model':'Recorded evaluation, class metrics, error examples and holdouts.',
+ 'GET /api/session':'Current storage mode and sign-in status.', 'GET or POST /api/history':'Signed-in review history. Writes require the X-IssueLens review header.', 'GET /health':'Service status.','GET /api/model':'Recorded evaluation, class metrics, error examples and holdouts.',
  'GET /api/issues?repo=NaturalNode/natural':'Open issues among the latest 50 entries. GitHub may throttle this endpoint.',
  'POST /api/review':'Version 4 scores, word contributions, second opinion and a review flag.',
  'POST /api/triage':'Returns the original fields plus review and ranked matches. Optional candidates.',
@@ -237,7 +253,7 @@ function docs(){
  }
  make(panel,'pre',"curl "+location.origin+"/api/triage -H 'Content-Type: application/json' -d '"+JSON.stringify({text:'CSV fails to load',candidates:['CSV import fails','Add themes']})+"'")
  make(panel,'p','Use text and an optional candidates array. Maximum 50 titles, 4,000 characters per string and 64 KiB per request. Never send credentials.')
- make(panel,'p','Needs review means disagreement, no known terms or a gap under ten percentage points. Priority uses explicit data loss or outage phrases. Similarity is cosine overlap of term counts, not a confirmed duplicate.')
+ make(panel,'p','Needs review means disagreement, no known terms or a gap under ten percentage points. Priority uses explicit data loss or outage phrases. Similarity combines term overlap, shared concepts and latent semantic analysis. High scores require review.')
 }
 async function tab(id){
  for(const b of document.querySelectorAll('[data-tab]')){

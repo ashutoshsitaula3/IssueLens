@@ -1,3 +1,4 @@
+import semantic from '../ml/semantic-v5.json' with {type:'json'}
 import nb from '../ml/nb-v4.json' with {type:'json'}
 import logistic from '../ml/logistic-v4.json' with {type:'json'}
 import report from '../ml/report.json' with {type:'json'}
@@ -66,7 +67,43 @@ function classify(text,baselineOnly=false){
   return {baseline:baselineOnly?undefined:classify(text,true).label,label:scores[0].weight<.4?'Uncertain':top.label,signals:[...new Set([...cues.filter(w=>top.freq.has(w)),...terms.filter(w=>evidence.get(w)[models.indexOf(top)]===Math.max(...evidence.get(w)))])],scores}
 }
 const stop=new Set(words('a an the and or on at in to from of for is it i my with when after this that as by are was be will can do'))
+const concepts=new Map()
+for(const group of [
+  'login logon signin authentication authenticate', 'crash crashes crashing crashed quits exits terminates',
+  'freeze freezes frozen hangs hanging unresponsive stuck', 'slow sluggish latency lag laggy',
+  'delete deletes remove removes erase', 'image images picture pictures photo photos',
+  'upload uploading uploads', 'download downloading downloads', 'fails failed failure failing broken',
+  'password passcode', 'export exporting exports', 'import importing imports', 'app application',
+  'duplicate duplicated duplicates repeated', 'docs documentation manual', 'search searching lookup',
+  'startup launch launching opening', 'mobile phone smartphone', 'save saving saves',
+  'missing disappeared vanishes disappears', 'csv spreadsheet', 'install installation installing',
+  'notification notifications alerts', 'settings preferences', 'dark night', 'mode theme',
+  'timeout expires expiration', 'reset resetting', 'logout signout logoff'
+]){
+ const list=group.split(' ')
+ for(const w of list)concepts.set(w,list[0])
+}
+const noise=new Set(['please','does','do','it','my','i','app','can','me','when','during','while','trying','try','after','every','keeps','unexpectedly'])
+function features(text){
+ const tokens=words(text.toLowerCase().replace(/\b(log|sign)(?:ing)?[ -]?(in|out)\b/g,'$1$2')).filter(w=>!stop.has(w)&&!noise.has(w))
+ const concept=counts(tokens.map(w=>concepts.get(w)||w))
+ const latent=new Float64Array(64)
+ for(const [w,n] of counts(tokens)){
+  if(!Object.hasOwn(semantic,w))continue
+  const vec=semantic[w],weight=vec[0]*(1+Math.log(n))
+  for(let k=0;k<64;k++)latent[k]+=vec[k+1]*weight
+ }
+ return {concept,latent,norm:Math.hypot(...latent)}
+}
+function meaning(a,b){
+ const common=[...a.concept.keys()].filter(w=>b.concept.has(w))
+ const dot=common.reduce((s,k)=>s+a.concept.get(k)*b.concept.get(k),0)
+ const overlap=dot/(Math.hypot(...a.concept.values())*Math.hypot(...b.concept.values())||1)
+ const lsa=Math.max(0,Math.min(1,a.latent.reduce((s,x,i)=>s+x*b.latent[i],0)/(a.norm*b.norm||1)))
+ return {concepts:common,semantic:+Math.max(overlap,.65*lsa+.35*overlap).toFixed(4)}
+}
 function similar(text,candidates){
+  const origin=features(text)
   const vector=s=>counts(words(s).filter(w=>!stop.has(w)).map(w=>w === 'crashes' ? 'crash' : w))
   const norm=m=>Math.hypot(...m.values())
   const q=vector(text)
@@ -74,7 +111,10 @@ function similar(text,candidates){
     const v=vector(candidate)
     const shared=[...v.keys()].filter(w=>q.has(w))
     const dot=shared.reduce((sum,w)=>sum+q.get(w)*v.get(w),0)
-    return {index:i,text:candidate,similarity:+(dot/(norm(q)*norm(v)||1)).toFixed(4),shared}
+    const lexical=+(dot/(norm(q)*norm(v)||1)).toFixed(4)
+    const detail=meaning(origin,features(candidate))
+    const similarity=Math.max(lexical,detail.semantic)
+    return {index:i,text:candidate,similarity,lexical,...detail,shared}
   }).sort((a,b)=>b.similarity-a.similarity)
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
@@ -116,17 +156,30 @@ export default {async fetch(request,env={}){
 }}
 async function route(request,env){
   const path=new URL(request.url).pathname
+  if(path==='/api/session'||path==='/api/history')return accountRoute(request,env,path)
   if(request.method==='GET'){
     if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8'}})
     if(path==='/app.js')return new Response(client,{headers:{'content-type':'text/javascript;charset=utf-8'}})
     if(path==='/style.css')return new Response(css,{headers:{'content-type':'text/css;charset=utf-8'}})
-    if(path==='/api/model')return json({...report,legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
+    if(path==='/api/model')return json({...report,release:'5.0',legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
     if(path==='/api/issues')return repositoryIssues(new URL(request.url).searchParams.get('repo'),env.GITHUB_TOKEN)
     if(path==='/health')return json({status:'ok'})
   }
   if(!['/api/classify','/api/similar','/api/triage','/api/review'].includes(path))return error('Unknown route',404)
   if(request.method!=='POST')return error('Use POST',405)
   if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return error('Expected application/json',415)
+  const data=await bodyJSON(request)
+  if(data instanceof Response)return data
+  if(!valid(data?.text))return error('Enter 1–4000 characters of issue text.',422)
+  const {text,candidates=[]}=data
+  if(path==='/api/review')return json(review(text))
+  if(path==='/api/classify')return json(classify(text))
+  if(!Array.isArray(candidates)||candidates.length>50||!candidates.every(valid)||(path==='/api/similar'&&!candidates.length))return error('Provide up to 50 nonblank candidates, each at most 4000 characters. Similarity requires at least one.',422)
+  const matches=similar(text,candidates)
+  return json(path==='/api/similar'?{matches}:{...classify(text),review:review(text),matches})
+}
+
+async function bodyJSON(request){
   let data
   try{
     const reader=request.body.getReader(),decoder=new TextDecoder()
@@ -140,11 +193,33 @@ async function route(request,env){
     }
     data=JSON.parse(body+decoder.decode())
   }catch{return error('Invalid JSON',400)}
-  if(!valid(data?.text))return error('Enter 1–4000 characters of issue text.',422)
-  const {text,candidates=[]}=data
-  if(path==='/api/review')return json(review(text))
-  if(path==='/api/classify')return json(classify(text))
-  if(!Array.isArray(candidates)||candidates.length>50||!candidates.every(valid)||(path==='/api/similar'&&!candidates.length))return error('Provide up to 50 nonblank candidates, each at most 4000 characters. Similarity requires at least one.',422)
-  const matches=similar(text,candidates)
-  return json(path==='/api/similar'?{matches}:{...classify(text),review:review(text),matches})
+  return data
+}
+async function accountRoute(request,env,path){
+  const owner=env.LOCAL_NODE?env.localOwner:request.headers.get('oai-authenticated-user-id')
+  const db=env.DB
+  if(path==='/api/session')return json({signedIn:Boolean(owner),hosted:!env.LOCAL_NODE,storage:owner&&db?'account':'browser'})
+  if(!owner)return error('Sign in to access saved reviews.',401)
+  if(!db)return error('Account storage unavailable.',503)
+  if(request.method==='GET'){
+    const rows=await db.prepare('SELECT payload FROM reviews WHERE owner=? ORDER BY id DESC LIMIT 100').bind(owner).all()
+    return json({rows:rows.results.map(r=>JSON.parse(r.payload))})
+  }
+  if(request.method!=='POST')return error('Use GET or POST.',405)
+  if(request.headers.get('x-issuelens')!=='review'||!request.headers.get('content-type')?.startsWith('application/json'))return error('Missing review headers.',403)
+  const data=await bodyJSON(request)
+  if(data instanceof Response)return data
+  if(data?.operation==='clear'){
+    await db.prepare('DELETE FROM reviews WHERE owner=?').bind(owner).run()
+    return json({cleared:true})
+  }
+  const labels=[...nb.labels,'Uncertain']
+  if(!valid(data?.title)||!labels.includes(data.label)||!labels.includes(data.suggested)||!valid(data.repo)||data.repo.length>160||!Number.isSafeInteger(data.number)||data.number<1)return error('Invalid review.',422)
+  const {title,label,suggested,repo,number}=data
+  const row={title,label,suggested,repo,number,date:new Date().toISOString()}
+  await db.batch([
+    db.prepare('INSERT INTO reviews (owner,payload) VALUES (?,?)').bind(owner,JSON.stringify(row)),
+    db.prepare('DELETE FROM reviews WHERE owner=? AND id NOT IN (SELECT id FROM reviews WHERE owner=? ORDER BY id DESC LIMIT 100)').bind(owner,owner)
+  ])
+  return json({row},201)
 }

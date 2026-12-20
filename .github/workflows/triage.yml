@@ -1,0 +1,22 @@
+name: Suggest an issue label
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/bot.mjs
+        env:
+          ISSUELENS_APPLY: 'yes'
+          GITHUB_TOKEN: ${{ github.token }}

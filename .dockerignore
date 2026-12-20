@@ -6,3 +6,4 @@ reviews.json
 node_modules
 .venv
 dist
+*.sqlite*
