@@ -1,3 +1,35 @@
+import nb from '../ml/nb-v4.json' with {type:'json'}
+import logistic from '../ml/logistic-v4.json' with {type:'json'}
+import report from '../ml/report.json' with {type:'json'}
+import {readFileSync} from 'node:fs'
+const readAsset=file=>readFileSync(new URL('../web/'+file,import.meta.url),'utf8')
+const page=readAsset('index.html'),css=readAsset('style.css'),client=readAsset('app.js')
+// Match the offline vectorizer, including term frequency and L2 normalization.
+function predict(model,text){
+  const cleaned=text.normalize('NFKC').toLowerCase().trim().replace(/^(?:\[?(?:bug|enh|docs?|qst|question|api|perf|tst|depr|cln|ref|reg|bld|style|ci|typ|err|compat|feature request)\]?\s*(?::\s*|\s*-\s*|\s+))+/,'')
+  const tokens=cleaned.match(/[a-z0-9]+/g)||[]
+  const features=model.ngrams===2?tokens.concat(tokens.slice(1).map((t,i)=>tokens[i]+' '+t)):tokens
+  const terms=[]
+  for(const [word,count] of counts(features)){
+    if(!Object.hasOwn(model.terms,word))continue
+    const [idf,...coef]=model.terms[word]
+    terms.push({word,value:idf*count,coef})
+  }
+  const norm=Math.hypot(...terms.map(t=>t.value))||1
+  const logits=model.intercept.map((b,i)=>terms.reduce((sum,t)=>sum+t.value*t.coef[i]/norm,b))
+  const weights=logits.map(x=>Math.exp(x-Math.max(...logits)))
+  const sum=weights.reduce((a,b)=>a+b,0)
+  const scores=model.labels.map((label,i)=>({label,weight:weights[i]/sum})).sort((a,b)=>b.weight-a.weight)
+  const first=model.labels.indexOf(scores[0].label),second=model.labels.indexOf(scores[1].label)
+  const signals=terms.map(t=>({word:t.word,effect:(t.coef[first]-t.coef[second])*t.value/norm})).sort((a,b)=>b.effect-a.effect).filter(t=>t.effect>0).slice(0,6)
+  return {label:terms.length?scores[0].label:'Uncertain',scores,signals}
+}
+function review(text){
+  const primary=predict(nb,text),alternative=predict(logistic,text)
+  const uncertain=primary.label==='Uncertain'||primary.label!==alternative.label||primary.scores[0].weight-primary.scores[1].weight<0.1
+  const urgent=/\b(data loss|loses data|deletes? files|production outage|corrupts? data)\b/i.test(text)
+  return {...primary,alternative,uncertain,priority:urgent?'High':'Normal'}
+}
 // Multinomial naive Bayes. Equal class priors, Laplace smoothing.
 const corpus={
   Bug:'crashes crash fails failed failure broken regression error throws exception stops working hangs freezes blank screen incorrect wrong unexpected cannot unable lost missing disappears timeout stuck duplicates corrupted infinite loop rejected invalid returns null crashes error fails broken',
@@ -48,11 +80,17 @@ function similar(text,candidates){
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
 const error=(message,status)=>json({error:message},status)
 const valid=s=>typeof s==='string'&&s.trim()&&s.length<=4000
-async function repositoryIssues(repo){
+const cache=new Map()
+async function repositoryIssues(repo,token){
   if(!repo || !/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(repo)||/\/\.{1,2}$/.test(repo))return error('Enter a public repository as owner/name.',422)
+  if(!token&&cache.get(repo)?.until>Date.now())return json(cache.get(repo).value)
   try{
+    if(token){
+      const meta=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token,'User-Agent':'IssueLens-triage'},redirect:'manual'})
+      if(!meta.ok||(await meta.json()).private!==false)return error('Public repository unavailable.',404)
+    }
     const response=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{
-      headers:{Accept:'application/vnd.github+json','User-Agent':'IssueLens-triage'},redirect:'manual'
+      headers:{Accept:'application/vnd.github+json','User-Agent':'IssueLens-triage',...(token?{Authorization:'Bearer '+token}:{})},redirect:'manual'
     })
     if(response.status===404)return error('Public repository not found.',404)
     if([403,429].includes(response.status))return error('GitHub limited requests. Paste titles manually or retry later.',429)
@@ -61,18 +99,32 @@ async function repositoryIssues(repo){
     const issues=rows.filter(r=>!r.pull_request&&valid(r.title)&&Number.isInteger(r.number)).map(r=>({
       number:r.number,title:r.title.replace(/[\r\n]+/g,' ').trim(),label:classify(r.title).label
     }))
-    return json({repository:repo,issues})
+    const value={repository:repo,issues}
+    if(!token){
+      if(cache.size>=32)cache.delete(cache.keys().next().value)
+      cache.set(repo,{until:Date.now()+60000,value})
+    }
+    return json(value)
   }catch(e){return error('GitHub unavailable ('+e.name+'). Paste titles manually or retry later.',502)}
 }
-export default {async fetch(request){
+export default {async fetch(request,env={}){
+  const res=await route(request,env)
+  res.headers.set('X-Content-Type-Options','nosniff')
+  res.headers.set('Referrer-Policy','no-referrer')
+  res.headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+  return res
+}}
+async function route(request,env){
   const path=new URL(request.url).pathname
   if(request.method==='GET'){
     if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8'}})
-    if(path==='/api/model')return json({source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size})
-    if(path==='/api/issues')return repositoryIssues(new URL(request.url).searchParams.get('repo'))
+    if(path==='/app.js')return new Response(client,{headers:{'content-type':'text/javascript;charset=utf-8'}})
+    if(path==='/style.css')return new Response(css,{headers:{'content-type':'text/css;charset=utf-8'}})
+    if(path==='/api/model')return json({...report,legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
+    if(path==='/api/issues')return repositoryIssues(new URL(request.url).searchParams.get('repo'),env.GITHUB_TOKEN)
     if(path==='/health')return json({status:'ok'})
   }
-  if(!['/api/classify','/api/similar','/api/triage'].includes(path))return error('Unknown route',404)
+  if(!['/api/classify','/api/similar','/api/triage','/api/review'].includes(path))return error('Unknown route',404)
   if(request.method!=='POST')return error('Use POST',405)
   if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return error('Expected application/json',415)
   let data
@@ -90,146 +142,9 @@ export default {async fetch(request){
   }catch{return error('Invalid JSON',400)}
   if(!valid(data?.text))return error('Enter 1–4000 characters of issue text.',422)
   const {text,candidates=[]}=data
+  if(path==='/api/review')return json(review(text))
   if(path==='/api/classify')return json(classify(text))
   if(!Array.isArray(candidates)||candidates.length>50||!candidates.every(valid)||(path==='/api/similar'&&!candidates.length))return error('Provide up to 50 nonblank candidates, each at most 4000 characters. Similarity requires at least one.',422)
   const matches=similar(text,candidates)
-  return json(path==='/api/similar'?{matches}:{...classify(text),matches})
-}}
-const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IssueLens · Triage</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f7f7f3;color:#202422;font:15px system-ui,sans-serif}header,nav,section,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:76px;border-bottom:1px solid #dadbd5;padding:0 6%;background:white}strong{font-size:21px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:8px}main{max-width:1140px;margin:auto;padding:50px 28px}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.06em;margin:0}p{color:#606762;line-height:1.55;margin:7px 0 24px}button,select{cursor:pointer;background:white;color:inherit;font:600 14px system-ui;border:1px solid #d5d7d2;border-radius:9px;padding:10px 15px}button:hover,select:hover{background:#efefeb}section{align-items:stretch;gap:20px}article{background:white;border:1px solid #dcded8;border-radius:18px;padding:25px;flex:1;min-width:0;box-shadow:0 3px 5px #27332206}h2{font-size:20px;letter-spacing:-.6px;margin:0}label,h3,small,footer,code{font:12px ui-monospace,monospace;color:#636c65}label,h3{display:block;text-transform:uppercase;letter-spacing:1px;margin:26px 0 10px}textarea{font:15px/1.55 system-ui;width:100%;resize:vertical;height:126px;border:1px solid #d6dad4;border-radius:10px;padding:14px;background:#fafbf9;color:inherit}textarea:focus{outline:2px solid #db592b}#run{width:100%;margin-top:21px;background:#ee5122;color:white;border:0;padding:15px;font-size:16px}#run:hover{background:#d94317}#status{color:#237751}#tag{color:#ae3918;background:#ffebe2;padding:6px 12px;border-radius:8px;font-weight:650}.bar{height:7px;background:#eeefeb;border-radius:9px;overflow:hidden}.bar div{height:100%;background:#ef592c}.score{display:grid;grid-template-columns:115px 1fr 44px;align-items:center;gap:10px;margin:13px 0;font-size:14px}.score span:last-child{text-align:right;font:13px monospace}.match{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #eee;overflow-wrap:anywhere}.match b{font:600 14px monospace;color:#216450;background:#e4f3eb;padding:7px;border-radius:7px}.match small{display:block;margin-top:5px}#signals{overflow-wrap:anywhere}footer{margin:24px 0}dialog{border:0;border-radius:16px;width:min(650px,94vw);padding:26px}dialog::backdrop{background:#131a1880}pre{background:#202924;color:#def4e6;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px;border-radius:10px;font-size:13px}#error{color:#b22}#error:empty{display:none}button:disabled{opacity:.6}
-@media(max-width:780px){section{display:block}article{margin-bottom:16px;padding:18px}main{padding:28px 14px}#status{display:none}header{height:64px}.score{grid-template-columns:105px 1fr 42px}footer{flex-wrap:wrap}}
-#repo{flex:1;min-width:0;padding:12px;border:1px solid #ccd0ca;border-radius:9px;font:14px monospace}#imported{display:block;margin-top:8px}#imported a,main a{color:#22624b}#historyList button{display:block;width:100%;margin:8px 0;overflow-wrap:anywhere;text-align:left}footer{flex-wrap:wrap}#matches{max-height:420px;overflow:auto}#save{background:#203c32;color:white}#save:disabled{background:#ddd;color:#555}dialog{overflow-wrap:anywhere}#saved{display:block;margin-bottom:15px}#matches a{display:block;margin-top:6px}#repoBox{margin:12px 0}summary{cursor:pointer;font-weight:600;font-size:14px}#repoBox .row{margin-top:10px}#historyList:empty{display:none} @media(max-width:480px){header{padding:0 3%}button,select{padding:9px;font-size:13px}h2{font-size:17px}}
-</style>
-<header><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#ed5123"/><g fill="none" stroke="white" stroke-width="2.6"><circle cx="15" cy="15" r="8"/><path d="M21 21L28 28M11 15h8M15 11v8"/></g></svg>IssueLens</strong><nav><small id="status"></small><button id="docs">API docs ↗</button></nav></header>
-<main><h1>Issue triage</h1><p>Suggest a label and check for similar reports before opening a new issue.</p>
-<section><article><div class="row"><h2>New issue</h2><select id="sample" aria-label="Load example"><option>Bug example</option><option>Feature example</option><option>Docs example</option><option>Question example</option><option>Clear inputs</option></select></div>
-<label for="issue">Issue description</label><textarea id="issue" maxlength="4000" placeholder="What happened?"></textarea>
-<label for="list">Existing issues</label><details id="repoBox" open><summary>Import from GitHub</summary><div class="row"><input id="repo" aria-label="Public GitHub repository" placeholder="owner/repository" value="NaturalNode/natural"><button id="pull">Load issues</button></div><small id="imported" role="status">Replaces the list with recent open issues.</small></details><textarea id="list" placeholder="Paste issue titles here"></textarea><small>One per line · Up to 50 issues</small>
-<button id="run">Analyze issue &nbsp; →</button><p role="alert" id="error"></p></article>
-<article aria-live="polite"><div class="row"><h2>Suggested label</h2><span id="tag">—</span></div><h3>Model weights</h3><div id="scores"></div><small id="signals"></small><h3>Similar issues · word overlap</h3><div id="matches"></div></article></section>
-<footer><button id="save" disabled>Save analysis</button><button id="history">History</button><button id="model">Model results</button><button id="raw">View JSON &nbsp; { }</button></footer><small id="saved" role="status">Saved analyses stay in this browser. Only enter non-sensitive reports.</small><a href="https://github.com/ashutoshsitaula3/IssueLens" target="_blank" rel="noopener noreferrer">Source code on GitHub ↗</a></main>
-<dialog><div class="row"><h2 id="title"></h2><button id="close">Close</button></div><div id="info"></div><div id="historyList"></div><pre></pre></dialog>
-<script>
-const $=id=>document.getElementById(id),modal=document.querySelector('dialog')
-const examples=[
-['App crashes when exporting a large CSV file. The screen freezes and the export fails.','App crashes when exporting a CSV file','Large uploads freeze the screen','Add dark mode to settings'],
-['Please add support for dark mode in settings.','Add a dark mode toggle','Settings page fails on mobile','New color theme options'],
-['The README installation guide has an outdated example.','Update README installation instructions','Add an example project','Login fails on Safari'],
-['How can I configure a custom domain?','Custom domain setup','Configure email alerts','How to change the theme?']]
-let result,version=0,links=[],importVersion=0
-function resetImport(){
- links=[];importVersion++;$('pull').disabled=false;$('imported').textContent='Replaces the list with recent open issues.'
+  return json(path==='/api/similar'?{matches}:{...classify(text),review:review(text),matches})
 }
-$('pull').onclick=async()=>{
- const repo=$('repo').value.trim(),token=++importVersion
- $('pull').disabled=true;$('imported').textContent='Loading open issues…'
- try{
-  const response=await fetch('/api/issues?repo='+encodeURIComponent(repo))
-  let data=await response.json()
-  if([429,502].includes(response.status)){
-   const direct=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{credentials:'omit'})
-   if(direct.ok){
-    const rows=await direct.json()
-    data={issues:rows.filter(r=>!r.pull_request).map(r=>({number:r.number,title:r.title.replace(/[\\r\\n]+/g,' ').trim()}))}
-   }
-  }
-  if(token!==importVersion)return
-  if(data.error)throw Error(data.error)
-  if(!data.issues.length)throw Error('No open issues among the latest 50 entries.')
-  links=data.issues.map(i=>'https://github.com/'+repo+'/issues/'+i.number)
-  $('list').value=data.issues.map(i=>i.title).join('\\n')
-  $('imported').textContent='Loaded '+links.length+' issues from '+repo+'.'
-  if($('issue').value.trim())run();else clearOutput()
- }catch(e){if(token===importVersion)$('imported').textContent=e.message}
- finally{if(token===importVersion)$('pull').disabled=false}
-}
-$('repo').oninput=resetImport
-function historyStore(change){
- return new Promise((resolve,reject)=>{
-  const open=indexedDB.open('issuelens',1)
-  open.onupgradeneeded=()=>open.result.createObjectStore('saved')
-  open.onerror=()=>reject(open.error)
-  open.onsuccess=()=>{
-   const db=open.result,tx=db.transaction('saved','readwrite'),store=tx.objectStore('saved'),read=store.get('entries')
-   let entries
-   read.onsuccess=()=>{entries=read.result||[];if(change){entries=change(entries);store.put(entries,'entries')}}
-   tx.oncomplete=()=>{db.close();resolve(entries)}
-   tx.onabort=()=>{db.close();reject(tx.error)}
-  }
- })
-}
-$('save').onclick=async()=>{
- if(!result)return
- const entry={date:new Date().toLocaleString(),issue:$('issue').value,list:$('list').value,label:result.label,links}
- try{await historyStore(items=>[entry,...items].slice(0,20));$('saved').textContent='Saved in this browser. History keeps the latest 20 analyses.'}
- catch{$('saved').textContent='Browser storage unavailable.'}
-}
-$('history').onclick=async()=>{
- try{
- const items=await historyStore()
- show('Saved analyses',items.length?'Select an entry to run it again.':'No saved analyses in this browser.','')
- for(const item of items){
-  add($('historyList'),'button',item.label+' · '+item.date+' — '+item.issue.slice(0,90)).onclick=()=>{
-   resetImport();$('issue').value=item.issue;$('list').value=item.list;links=item.links;modal.close();run()
-  }
- }
- if(items.length)add($('historyList'),'button','Clear history').onclick=async()=>{
-  if(confirm('Delete all saved analyses in this browser?')){await historyStore(()=>[]);modal.close();$('saved').textContent='History cleared.'}
- }
- }catch{$('saved').textContent='Browser storage unavailable.'}
-}
-function clearOutput(){
- version++;result=null;$('save').disabled=true;$('raw').disabled=true;$('run').disabled=false
- for(const id of ['scores','signals','matches','error'])$(id).replaceChildren()
- $('tag').textContent='—';$('scores').textContent='Analyze to refresh results.'
-}
-function add(parent,tag,value,cls){
- const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el
-}
-const pct=n=>Math.round(n*100)+'%'
-async function run(){
- clearOutput();const revision=version;$('run').disabled=true
- try{
- const body={text:$('issue').value,candidates:$('list').value.split('\\n').map(x=>x.trim()).filter(Boolean)}
- const response=await fetch('/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
- const data=await response.json()
- if(revision!==version)return
- if(!response.ok)throw Error(data.error)
- result=data;$('save').disabled=false;$('raw').disabled=false;$('tag').textContent=data.label;$('scores').replaceChildren()
- for(const s of data.scores){
- const row=add($('scores'),'div','','score');add(row,'span',s.label)
- add(add(row,'div','','bar'),'div','').style.width=pct(s.weight);add(row,'span',pct(s.weight))
- }
- $('signals').textContent=data.signals.length?'Signals: '+data.signals.join(', '):'No familiar label terms. Review manually.'
- for(const m of data.matches){
- const row=add($('matches'),'div','','match');add(row,'b',pct(m.similarity));const el=add(row,'div',m.text)
- if(links[m.index]?.startsWith('https://github.com/')){
-  const link=add(el,'a','Open issue ↗');link.href=links[m.index];link.target='_blank';link.rel='noopener noreferrer'
- }
- if(m.shared.length)add(el,'small','Shared: '+m.shared.join(', '))
- }
- if(!data.matches.length)$('matches').textContent='No comparison issues supplied.'
- }catch(e){if(revision===version)$('error').textContent=e.message}
- finally{if(revision===version)$('run').disabled=false}
-}
-function load(){
- resetImport()
- const [text,...items]=examples[$('sample').selectedIndex]||['']
- $('issue').value=text;$('list').value=items.join('\\n');clearOutput();if(text)run()
-}
-$('issue').oninput=clearOutput;$('list').oninput=()=>{resetImport();clearOutput()};$('sample').onchange=load;$('run').onclick=run
-function show(title,info,code){$('historyList').replaceChildren();$('title').textContent=title;$('info').textContent=info;document.querySelector('pre').textContent=code;modal.showModal()}
-$('close').onclick=()=>modal.close()
-$('docs').onclick=()=>show('API reference','Send JSON to the same origin. Try this in the browser console on this page.','GET /health\\nGET /api/issues?repo=NaturalNode/natural   public issue titles and labels\\nGET /api/model       evaluation summary\\nPOST /api/classify   text → label, signals, scores\\nPOST /api/similar    text + candidates → matches\\nPOST /api/triage     text + optional candidates → both\\n\\nfetch("/api/triage", {\\n  method: "POST",\\n  headers: {"Content-Type":"application/json"},\\n  body: JSON.stringify({text:"Export fails", candidates:["CSV export fails"]})\\n}).then(r => r.json()).then(console.log)\\n\\nLimit: 4000 characters per string, 50 candidates, 64 KiB total. Weights are uncalibrated. Word overlap does not prove duplication.')
-$('model').onclick=async()=>{
- try{
- const m=await (await fetch('/api/model')).json()
- show('Model results','Trained on '+m.training+' labeled issue titles from '+m.source+'. Tested on '+m.evaluation+' separate pandas titles, equally split across four labels.',
- 'Correct labels on held-out titles\\n\\nOriginal classifier   '+m.baselineCorrect+' / '+m.evaluation+'\\nUpdated classifier    '+m.correct+' / '+m.evaluation+'\\n\\nThe classifier combines hand-written keywords with '+m.terms+' terms learned from GitHub issues. Common label prefixes were stripped before training and testing.\\n\\nThis measures one project. Review suggestions manually. Model weights are not accuracy estimates. Duplicate rankings use word overlap and were not evaluated here.')
- }catch{show('Model results','Could not load results.','Try again shortly.')}
-}
-$('raw').onclick=()=>show('API response','POST /api/triage',JSON.stringify(result,null,2))
-fetch('/health').then(r=>r.json()).then(d=>{if(d.status==='ok')$('status').textContent='● API online'}).catch(()=>{})
-load()
-</script></html>`

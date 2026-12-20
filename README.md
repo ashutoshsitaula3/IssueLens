@@ -1,51 +1,89 @@
 # IssueLens
 
-[Launch the dashboard](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site) · [API health](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site/health)
+[Open the review desk](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site) · [Evaluation JSON](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site/api/model)
 
-Suggest a label for a software report and rank similar GitHub issues. Enter a public repository such as NaturalNode/natural, select **Load issues**, then describe the new issue and select **Analyze issue**. The app never edits GitHub.
+Maintainers need to route reports, spot repeated problems and decide when a suggested label is unreliable. IssueLens compares two classifiers, ranks related titles and records the reviewer's final decision without writing to GitHub.
 
-## Local setup
+**Try it in a minute.** Select demo issue 6. Both models suggest Question for a crash report. Change it to Bug, click **Save & next**, then open **History** to see the correction. In **Model lab**, inspect the confusion matrix and open examples of misclassified issues.
 
-Use Node.js 22 or newer. Run `npm test` and `npm start` from this directory, then visit http://127.0.0.1:3000. No dependencies or API keys. HOST and PORT override the local defaults.
+## Run locally
 
-## Try a request
+Use Node.js 22.14+ or 24. The application has no runtime package dependencies. ESLint is a development dependency.
 
 ```sh
-curl http://127.0.0.1:3000/api/triage -H 'Content-Type: application/json' -d '{"text":"Export crashes","candidates":["Export crash","Dark mode"]}'
+npm start
+# Open http://127.0.0.1:3000
 ```
 
-- GET /api/issues?repo=NaturalNode/natural returns issue numbers, titles and suggested labels from the 50 most recent open entries, skipping pull requests. GitHub may throttle requests. Paste titles manually on failure.
-- GET /api/model returns aggregate evaluation results.
-- GET /health returns status.
-- POST /api/classify accepts text and returns label, signals and sorted class weights.
-- POST /api/similar accepts text and candidates and returns matches including zero-based input index, text, shared tokens and cosine similarity.
-- POST /api/triage combines both. Candidates optional.
+```sh
+npm ci --ignore-scripts
+npm run lint
+npm run coverage
+npm run build && npm run validate
+```
 
-Use JSON with nonblank strings of at most 4000 UTF-16 units each. Up to 50 candidates and 64 KiB per body. Errors return an error field. HTTP 400 means malformed JSON, 413 oversized payload, 415 unsupported content type and 422 invalid fields.
+To run in Docker, use `docker build -t issuelens .` and `docker run --rm -p 127.0.0.1:3000:3000 issuelens`.
 
-## Architecture and limitations
+## Architecture
 
-server.js adapts Node HTTP requests to the Fetch handler in worker/index.js. The hosted build runs that handler as an edge Worker. The Node server is for local use and has no authentication. The public demo accepts anonymous requests. Avoid sending sensitive data. The server does not store reports or call a third-party model. Importing issues sends only the repository name to the GitHub API. The optional Save analysis button stores the latest 20 entries in IndexedDB in the current browser profile. Anyone using that profile can see them. History lets you rerun or clear saved reports.
+```mermaid
+flowchart TD
+    UI[Review desk] --> API[Node HTTP or edge Worker]
+    UI --> DB[(IndexedDB)]
+    API --> GH[GitHub issues]
+    API --> ML[JavaScript inference]
+    PY[Python evaluation] --> JSON[Versioned model files]
+    JSON --> ML
+    PY --> Metrics[Evaluation report]
+    Metrics --> API
+```
+
+The Node adapter and hosted Worker share a Fetch handler. A build step embeds the web assets and model files for edge deployment. Browser history retains up to 100 decisions, accessible to anyone using that browser profile. V4 uses separate storage from V3. The API processes report text without saving it. Only use non-sensitive information.
 
 ## Evaluation
 
-| Model | Correct on 80 pandas titles |
-| --- | --- |
-| Handwritten keyword baseline | 27 (33.75%) |
-| Version 2 | 43 (53.75%) |
-| Version 3 | 52 (65%) |
+The training set contains 1,080 public titles across pandas, TypeScript, GitHub CLI and Typer, with 270 titles per class. Five stratified outer folds measure performance. Within each training fold, three inner folds select unigrams or unigrams plus bigrams and tune linear model regularization by macro F1. Each fit learns its own vocabulary and IDF. Class labels come from repository tags and can be noisy.
 
-These are development results on a reused, balanced set from a single project. Accuracy elsewhere is unknown. The model uses multinomial naive Bayes with an adjustment from smoothed document frequencies of 697 terms. Weights are uncalibrated. Review labels manually. Duplicate ranking uses cosine similarity of word counts and can miss paraphrases. It was not measured by this benchmark.
+| Classifier | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| Majority | 25.00% | 0.1000 |
+| Multinomial Naive Bayes | 58.06% | 0.5817 |
+| Logistic regression | 56.76% | 0.5694 |
+| Linear SVM | 55.46% | 0.5557 |
 
-The 1,080 training titles came from pandas-dev/pandas (593), microsoft/TypeScript (228), cli/cli (193) and fastapi/typer (66). The repositories use different labels and do not all provide every class. Repository-specific vocabulary can bias predictions. Common label prefixes were stripped. No issue bodies, usernames or raw titles are distributed.
+Naive Bayes classified 627 of 1,080 outer-fold titles correctly. Its approximate Wilson 95% interval is 55.09–60.97%. Overlapping training folds, model selection and related reports limit this interpretation. The small differences between the learned models do not establish statistically significant superiority.
 
-## Project map
+**Transfer is the main weakness.** Logistic regression scored 34.91–37.88% when each entire repository was held out. Some projects lack labels that others use. The interface flags disagreement, unknown vocabulary or a top-two weight gap below 0.10. Agreement can still be wrong. The displayed weights are uncalibrated. Priority uses explicit outage or data-loss phrases. Cosine similarity measures shared terms. No labeled duplicate benchmark was available to establish a cutoff.
 
-- server.js adapts Node HTTP requests to the common handler.
-- worker/index.js contains the API, fitted counts and browser UI.
-- api.test.js exercises the handler with Node's test runner.
-- split.json records repository issue IDs and mapped labels. reference.json fixes the original pandas split.
-- train.js rebuilds the embedded model using a local JSON array of objects with id, title and label. For example, an ID looks like pandas-dev/pandas#63527. Supply the titles for the selected IDs from split.json with pandas first and the remaining entries in training order. Run `node train.js input.json` on a copy. It rewrites the model and split. Public issue titles may change.
-- Run `npm run build && npm run validate` for the Worker bundle. The public package omits deployment credentials and site identity.
+The historical 65% result used a different V3 classifier on 80 reused pandas titles. Those titles share no IDs or exact normalized titles with training. Near duplicates remain possible. Do not compare that figure directly to cross-validation. See [the report](ml/report.json) for per-class metrics, matrices and logistic regression error examples.
 
-Developed with assistance from OpenAI Codex.
+## Reproduce or extend
+
+Use Python 3.11+ in an isolated environment. The runtime includes the fitted models. Fetching titles is only required to train again. The script reads public issues one at a time, resumes from its local snapshot, and may hit GitHub limits. Titles can change, so new results can differ.
+
+```sh
+python -m pip install -r ml/requirements.txt
+python ml/fetch_titles.py
+python ml/evaluate.py titles.local.json
+npm test
+```
+
+The evaluation script rewrites the model and report files. Review the diff before publishing. To try human feedback, export labels in History, then run `python ml/feedback.py titles.local.json reviews.json`. This writes a separate candidate.local.json, excludes the development titles and ignores uncertain labels. Test on fresh data before replacing a deployed model. No automatic training uses visitor data.
+
+## API
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /health | Service status |
+| GET | /api/model | Metrics and data audit |
+| GET | /api/issues?repo=NaturalNode/natural | Public issues among the latest 50 open entries, with legacy labels |
+| POST | /api/review | V4 labels, evidence, priority and uncertainty |
+| POST | /api/triage | V3 fields, V4 review and ranked matches |
+| POST | /api/classify | V3 classification |
+| POST | /api/similar | Ranked candidates |
+
+```sh
+curl http://127.0.0.1:3000/api/triage -H 'Content-Type: application/json' -d '{"text":"CSV export fails","candidates":["CSV export error","Add themes"]}'
+```
+
+JSON requests allow 64 KiB, up to 50 candidates and 4,000 UTF-16 units per string. Only similarity requires candidates. GitHub imports use a one-minute bounded cache for anonymous requests. The dashboard can retry directly from the browser when the server is throttled. For local development, set a public-read-only GITHUB_TOKEN on the loopback server. Never put a token in the frontend or commit .env.

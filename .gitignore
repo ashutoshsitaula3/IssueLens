@@ -1,2 +1,8 @@
 dist/
 site.tar.gz
+node_modules/
+.env
+*.local.json
+__pycache__/
+.venv/
+reviews.json

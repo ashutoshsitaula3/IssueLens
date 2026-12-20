@@ -19,8 +19,8 @@ test('model evaluation is aggregate only',async()=>{
  const data=await (await app.fetch(new Request('http://localhost/api/model'))).json()
  assert.equal(data.training,1080)
  assert.equal(data.evaluation,80)
- assert.equal(data.correct,52)
- assert.equal(data.baselineCorrect,27)
+ assert.equal(data.legacy.correct,52)
+ assert.equal(data.legacy.baselineCorrect,27)
  assert.equal(data.features,undefined)
 })
 test('learned terms supply evidence for a previously unknown issue',async()=>{
@@ -41,9 +41,44 @@ test('import skips PRs and labels titles',async t=>{
 })
 test('upstream throttling',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:403}))
- assert.equal((await getIssues('a/b')).status,429)
+ assert.equal((await getIssues('a/throttled')).status,429)
 })
 test('dashboard JavaScript parses',async()=>{
  const html=await (await app.fetch(new Request('http://localhost/'))).text()
- new Function(html.split('<script>')[1].split('</script>')[0])
+ assert.match(html,/app.js/)
+ new Function(await (await app.fetch(new Request('http://localhost/app.js'))).text())
+})
+import parity from './ml/parity.json' with {type:'json'}
+import report from './ml/report.json' with {type:'json'}
+import split from './split.json' with {type:'json'}
+test('Node inference matches sklearn',async()=>{
+ for(const {text,scores} of parity){
+  const r=await (await post('review',{text})).json()
+  for(const {label,weight} of r.alternative.scores)assert.ok(Math.abs(weight-scores[report.labels.indexOf(label)])<1e-9)
+ }
+})
+test('each outer matrix accounts for every training record',()=>{
+ for(const m of Object.values(report.cv)){
+  assert.equal(m.matrix.flat().reduce((a,b)=>a+b),split.training.length)
+  assert.equal(m.matrix.reduce((sum,row,i)=>sum+row[i],0),m.correct)
+ }
+ assert.equal(new Set([...split.training,...split.evaluation].map(i=>i.id)).size,1160)
+})
+test('unknown words require review',async()=>{
+ const d=await (await post('review',{text:'zzzzz'})).json()
+ assert.equal(d.label,'Uncertain');assert.equal(d.uncertain,true)
+})
+test('priority flags explicit data loss',async()=>assert.equal((await (await post('review',{text:'data loss after export'})).json()).priority,'High'))
+test('security headers and invalid content type',async()=>{
+ const r=await app.fetch(new Request('http://localhost/api/review',{method:'POST',body:'x'}))
+ assert.equal(r.status,415);assert.equal(r.headers.get('x-content-type-options'),'nosniff')
+})
+test('public issue fetches are cached',async t=>{
+ const fn=t.mock.method(globalThis,'fetch',async()=>Response.json([]))
+ await getIssues('a/cache');await getIssues('a/cache');assert.equal(fn.mock.callCount(),1)
+})
+test('token imports refuse private repositories before reading issues',async t=>{
+ const fn=t.mock.method(globalThis,'fetch',async()=>Response.json({private:true}))
+ const res=await app.fetch(new Request('http://localhost/api/issues?repo=test/private'),{GITHUB_TOKEN:'fixture'})
+ assert.equal(res.status,404);assert.equal(fn.mock.callCount(),1)
 })

@@ -1,0 +1,8 @@
+.git
+.env
+.openai
+*.local.json
+reviews.json
+node_modules
+.venv
+dist
