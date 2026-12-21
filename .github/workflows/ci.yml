@@ -23,6 +23,14 @@ jobs:
           docker build -t triagefinch:ci .
           docker run -d --name triagefinch -p 127.0.0.1:3100:3000 triagefinch:ci
           trap 'docker logs triagefinch; docker rm -f triagefinch' EXIT
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:3100/health | grep -F '"ok"'
+          # Docker can accept a TCP connection before Node is listening.
+          for attempt in {1..20}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:3100/health | grep -F '"status":"ok"'; then
+              break
+            fi
+            if [ "$attempt" -eq 20 ]; then exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3100/finch.svg | grep -F '<title>TriageFinch</title>'
           curl -fsS -H 'Content-Type: application/json' -d '{"text":"Application freezes during login","candidates":["App hangs while signing in"]}' http://127.0.0.1:3100/api/similar | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8')).matches[0]; if(m.lexical!==0||!(m.semantic>0.8)) process.exit(1)"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/history)" = 401
