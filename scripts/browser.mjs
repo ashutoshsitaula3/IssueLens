@@ -37,7 +37,7 @@ try{
   await page.locator('.pairTitle').first().click()
   await page.locator('#save').waitFor()
   await page.locator('#keys').check()
-  await page.locator('h1').click()
+  await page.getByRole('heading',{name:'Review queue',exact:true}).click()
   await page.keyboard.press('1')
   await page.keyboard.press('s')
   await page.getByText(/1 of 10 reviewed/).waitFor()
