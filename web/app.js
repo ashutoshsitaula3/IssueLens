@@ -43,6 +43,9 @@ function queue(){
 }
 function select(i){
  if(!i)return
+ $('notes').value=i.notes||''
+ $('repro').open=Boolean(i.notes)
+ checkReport(i.title,i.notes||'')
  current=i;queue()
  $('text').value=i.title
  $('number').textContent=i.repo+' / #'+i.number
@@ -106,7 +109,8 @@ async function analyze(){
  finally{if(v===version)$('analyze').disabled=false}
 }
 $('analyze').onclick=analyze
-$('text').oninput=$('candidates').oninput=invalidate
+$('text').oninput=()=>{invalidate();checkReport($('text').value,$('notes').value)}
+$('candidates').oninput=invalidate
 $('search').oninput=$('filter').onchange=queue
 function move(delta){
  const a=visible(),i=a.indexOf(current)
@@ -127,10 +131,10 @@ $('repoForm').onsubmit=async e=>{
  $('load').disabled=true;$('message').textContent='Loading issues…'
  try{
   let rows
-  try{rows=(await api('issues?repo='+encodeURIComponent(repo))).issues}
+  try{rows=(await api('v1/issues?repo='+encodeURIComponent(repo))).issues}
   catch(err){
-   if(![429,502].includes(err.status))throw err
-   const r=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{credentials:'omit'})
+   if(![502].includes(err.status))throw err
+   const r=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{credentials:'omit',signal:AbortSignal.timeout(8000)})
    if(!r.ok)throw err
    rows=(await r.json()).filter(i=>!i.pull_request)
   }
@@ -144,11 +148,16 @@ $('json').onclick=()=>{$('raw').textContent=JSON.stringify(result,null,2);$('pay
 $('close').onclick=()=>$('payload').close()
 function store(change){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('issuelens-review',1)
-  req.onupgradeneeded=()=>req.result.createObjectStore('reviews')
+  // Upgrade in place so a clear can never resurrect data from an old database.
+  const req=indexedDB.open('issuelens-review',2)
+  req.onupgradeneeded=e=>{
+   if(e.oldVersion===0)req.result.createObjectStore('triagefinch')
+   else req.transaction.objectStore('reviews').name='triagefinch'
+  }
+  req.onblocked=()=>notify('Close other review tabs to finish updating local history.')
   req.onerror=()=>reject(req.error)
   req.onsuccess=()=>{
-   const db=req.result,tx=db.transaction('reviews','readwrite'),s=tx.objectStore('reviews'),read=s.get('items')
+   const db=req.result,tx=db.transaction('triagefinch',change?'readwrite':'readonly'),s=tx.objectStore('triagefinch'),read=s.get('items')
    let rows
    read.onsuccess=()=>{rows=read.result||[];if(change){rows=change(rows);s.put(rows,'items')}}
    tx.oncomplete=()=>{db.close();resolve(rows)}
@@ -165,6 +174,7 @@ $('save').onclick=async()=>{
   await ready
   if(account)await api('history',{...row,comparison:undefined})
   else await store(a=>[row,...a].slice(0,100))
+  if(current===target&&version===v)initialComparisons=row.comparison
   target.done=row.label;target.title=row.title;target.comparison=row.comparison
   notify('Saved '+row.label+(account?' to your account':' in this browser'))
   queue()
@@ -190,7 +200,14 @@ async function historyView(){
   const blob=new Blob([JSON.stringify(rows.map(({title,label,suggested})=>({title,label,suggested})),null,2)],{type:'application/json'})
   const link=document.createElement('a');link.download='reviews.json';link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  })
- button(actions,'Clear',async()=>{if(confirm('Delete your saved review history?')){if(account)await api('history',{operation:'clear'});else await store(()=>[]);for(const i of items)delete i.done;queue();historyView()}})
+ button(actions,'Clear',async()=>{
+  if(!confirm('Delete your saved review history?'))return
+  try{
+   if(account)await api('history',{operation:'clear'});else await store(()=>[])
+   for(const i of items)delete i.done
+   queue();await historyView()
+  }catch{notify('Could not confirm deletion. Refresh History to check.')}
+ })
  const panel=make(el,'div','','panel')
  for(const row of rows){
   const line=make(panel,'div','','record')
@@ -219,6 +236,11 @@ async function lab(){
  const abstained=holdouts.reduce((n,[,m])=>n+m.runtime.abstained,0)
  const correct=holdouts.reduce((n,[,m])=>n+m.runtime.correct,0)
  make(transfer,'p','These figures score a forced choice. With the review desk’s unknown-word fallback, '+abstained+' titles get no label and '+correct+' of '+(r.training-abstained)+' suggestions are correct.')
+ const diagnostic=r.intent.diagnostics
+ make(transfer,'h3','What if we only suggest stronger scores?')
+ make(transfer,'p','Illustration on the held-out projects. A higher cutoff leaves more work for people. This simulation uses the top score alone.')
+ table(transfer,['Cutoff','Suggested','Coverage','Correct among suggestions'],diagnostic.selective.map(t=>[pct(t.cutoff),t.issued,pct(t.issued/r.training),t.issued?pct(t.correct/t.issued):'—']))
+ make(transfer,'p','Across all scores, the average calibration gap is '+pct(diagnostic.ece)+' in ten bins. Multiclass Brier score is '+diagnostic.brier+' (lower is better).')
  const summary=make(el,'div','','panel')
  const models={...r.cv,'Intent v6':r.intent.cv}
  make(summary,'h2','Which classifier works best?')
@@ -244,6 +266,17 @@ async function lab(){
  make(bands,'h2','When should I double-check a label?')
  make(bands,'p','Compare the highest score with observed accuracy on held-out folds. Individual scores can mislead, especially on unfamiliar projects.')
  table(bands,['Top score','Titles','Mean score','Correct'],r.intent.cv.bands.map(b=>[Math.round(100*b.lower)+'–'+Math.round(100*b.upper)+'%',b.n,pct(b.mean),pct(b.accuracy)]))
+ const external=make(el,'div','','panel')
+ make(external,'h2','Duplicate ranking on other projects')
+ make(external,'p','Each project has a small pool of earlier reports cited in duplicate comments. Recall measures how often the linked report appeared in the first results.')
+ const rows=[]
+ for(const [repo,run] of Object.entries(r.transferRanking)){
+   for(const [method,v] of Object.entries(run.metrics)){
+    rows.push([repo+' · '+run.n,({current:'Current',bm25:'BM25',fusion:'Rank fusion'})[method],pct(v['recall@1']),pct(v['recall@3']),pct(v['recall@5']),v.mrr])
+   }
+ }
+ table(external,['Project','Method','First','Top 3','Top 5','MRR'],rows)
+ make(external,'p','Every query has a known match. These samples cannot estimate the false alarm rate.')
  const ranking=make(el,'div','','panel')
  make(ranking,'h2','Can it recover a known duplicate?')
  for(const [name,run] of Object.entries(r.retrieval)){
@@ -281,6 +314,7 @@ function docs(){
  'GET /api/session':'Current storage mode and sign-in status.', 'GET or POST /api/history':'Signed-in review history. Writes require the X-TriageFinch review header.', 'GET /health':'Service status.','GET /api/model':'Recorded evaluation, class metrics, error examples and holdouts.',
  'GET /api/issues?repo=NaturalNode/natural':'Open issues among the latest 50 entries. GitHub may throttle this endpoint.',
  'POST /api/scan':'Send a titles array of 1–50 issue titles, each up to 512 characters. Returns label suggestions, review reasons and the top 50 positive pairs with zero-based indices.',
+ 'POST /api/v1/classify':'Current classifier. Use /api/v1/triage for the same top-level prediction and ranked matches.',
  'POST /api/review':'Intent v6 scores, word and cue contributions, two other models and review reasons.',
  'POST /api/triage':'Returns the original fields plus review and ranked matches. Optional candidates.',
  'POST /api/classify':'Version 3 compatibility classifier.','POST /api/similar':'Requires candidates. Ranks by wording, spelling and semantic evidence.'})){
@@ -297,6 +331,56 @@ async function tab(id){
  try{if(id==='scan')await scanView();if(id==='lab')await lab();if(id==='saved')await historyView();if(id==='docs')docs()}
  catch(e){notify(e.message)}
 }
+function checkReport(title,notes){
+ const el=$('checklist')
+ el.replaceChildren()
+ const text=title+'\n'+notes
+ const tests=[
+  [/\b(?:steps to reproduce|repro(?:duce|duction)? steps|reproduction)\s*:?\s*\S.{6}|(?:^|\n)\s*1[.)]\s+\S[\s\S]*\n\s*2[.)]\s+\S/i,'Steps','Which exact steps reproduce it?'],
+  [/\b(?:expected(?: behavior| result)?|should)\s*:?\s*[a-z0-9].{4}/i,'Expected result','What did you expect to happen?'],
+  [/\b(?:actual(?: behavior| result)?\s*:?\s*\S.{4}|crash(?:es|ed)?|hangs?|freezes?|fails?|[a-z]*error|exception|instead)\b/i,'Observed behavior','What actually happened? Include a sanitized error if available.'],
+  [/\b(?:windows|ubuntu|macos|linux|ios|android|node|python|chrome|firefox|version|v)\s*[:=]?\s*v?\d+(?:\.\d+)*\b/i,'Environment','Which product version, operating system or runtime did you use?']
+ ]
+ const missing=tests.filter(([re])=>!re.test(text))
+ make(el,'h3',(4-missing.length)+' of 4 signals found')
+ const tags=make(el,'div','','tags')
+ for(const test of tests)make(tags,'span',test[1],missing.includes(test)?'tag warn':'tag')
+ if(missing.length){
+   make(el,'p','Suggested follow-up questions')
+   const ul=make(el,'ul')
+   for(const entry of missing)make(ul,'li',entry[2])
+ }
+ make(el,'small','Pattern check only. Confirm these details before posting a reply.')
+}
+$('notes').oninput=()=>{
+ current.notes=$('notes').value
+ checkReport($('text').value,current.notes)
+}
+const themes=['Auto','Dark','Light']
+function theme(mode){
+ const chosen=themes.includes(mode)?mode:'Auto'
+ document.documentElement.dataset.theme=chosen
+ $('theme').textContent='◐ '+chosen
+ $('theme').setAttribute('aria-label','Color theme '+chosen+'. Switch to '+themes[(themes.indexOf(chosen)+1)%3])
+}
+try{theme(window.localStorage.getItem('tf-theme'))}catch{theme('Auto')}
+$('theme').onclick=()=>{
+ const mode=themes[(themes.indexOf(document.documentElement.dataset.theme)+1)%3]
+ theme(mode)
+ try{window.localStorage.setItem('tf-theme',mode)}catch{ /* Session only. */ }
+}
+document.addEventListener('keydown',e=>{
+ if(!$('keys').checked||$('desk').hidden||document.querySelector('dialog[open]')||e.repeat||e.isComposing||
+    e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.target.closest('textarea, input, select, [contenteditable]'))return
+ const key=e.key.toLowerCase()
+ if(key==='j'||key==='k'){
+   if($('text').value!==current.title||$('candidates').value!==initialComparisons){notify('Save or discard your edits before navigating.');return}
+   move(key==='j'?1:-1)
+ }else if(result&&!$('review').hidden){
+   if(/^[1-4]$/.test(key))$('choice').selectedIndex=Number(key)-1
+   else if(key==='s')$('save').click()
+ }
+})
 const dismissals=new Set()
 let scanVersion=0
 $('openScan').onclick=()=>tab('scan')
@@ -352,9 +436,16 @@ async function scanView(){
      const top=make(section,'div','','between')
      make(top,'b',pct(p.similarity)+' similarity')
      button(top,'Dismiss',()=>{dismissals.add(key(p));draw()})
+     const side=make(section,'div','','side')
+     const split=t=>t.split(/([\p{L}\p{N}]+)/u)
      for(const i of [p.i,p.j]){
-       const b=button(section,'',()=>openItem(batch[i]))
-       b.className='pairTitle';make(b,'small','#'+batch[i].number);make(b,'span',batch[i].title)
+       const b=button(side,'',()=>openItem(batch[i]))
+       b.className='pairTitle';make(b,'small','#'+batch[i].number);const line=make(b,'span')
+       const other=new Set(split(batch[i===p.i?p.j:p.i].title.toLowerCase()))
+       for(const token of split(batch[i].title)){
+         if(token.length>2&&/^[\p{L}\p{N}]+$/u.test(token)&&other.has(token.toLowerCase()))make(line,'mark',token)
+         else line.append(token)
+       }
      }
      make(section,'small','Words '+pct(p.lexical)+' · Meaning '+pct(p.semantic)+' · Spelling '+pct(p.spelling))
      if(p.concepts.length)make(section,'p','Shared concepts · '+p.concepts.join(', '))

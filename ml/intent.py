@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import binomtest
 from scipy.optimize import minimize_scalar
 from scipy.sparse import csr_matrix, hstack
 from scipy.special import softmax
@@ -100,6 +101,25 @@ for lo,hi in [(0,.5),(.5,.7),(.7,.85),(.85,1.01)]:
     if len(subset):
         result['bands'].append(dict(lower=lo,upper=min(1,hi),n=len(subset),
           mean=round(float(p[subset].max(1).mean()),4),accuracy=round(float(np.mean(p[subset].argmax(1)==y[subset])),4)))
+def reliability(actual, probs, prior):
+    # Fixed equal-width bins. Multiclass Brier sums squared errors over labels.
+    confidence = probs.max(1)
+    hit = probs.argmax(1) == actual
+    other = prior.argmax(1) == actual
+    gain = int((hit & ~other).sum())
+    loss = int((~hit & other).sum())
+    bins = np.minimum((confidence * 10).astype(int), 9)
+    ece = sum(abs((confidence[bins==i] - hit[bins==i]).sum()) for i in range(10)) / len(hit)
+    brier = np.mean(((probs - np.eye(4)[actual]) ** 2).sum(axis=1))
+    curve = []
+    for cutoff in (0.5, 0.7, 0.85):
+        keep = confidence >= cutoff
+        curve.append(dict(cutoff=cutoff, issued=int(keep.sum()), correct=int(hit[keep].sum())))
+    return dict(ece=round(float(ece),5), brier=round(float(brier),5), gains=gain, losses=loss,
+                mcnemar=float(binomtest(gain,gain+loss).pvalue) if gain+loss else 1, selective=curve)
+
+transfer = np.zeros_like(raw)
+previous = np.zeros_like(raw)
 hold = {}
 base = {}
 for repo in sorted(set(repos)):
@@ -112,7 +132,11 @@ for repo in sorted(set(repos)):
     baseline = GridSearchCV(pipe,{'tfidf__ngram_range':[(1,1),(1,2)]}, scoring='f1_macro',
                             cv=StratifiedGroupKFold(3,shuffle=True,random_state=19))
     baseline.fit(x[train],y[train],groups=groups[train])
-    base[repo] = measure(test,baseline.predict_proba(x[test]))
+    assert not set(repos[train]) & set(repos[test])
+    transfer[test] = prediction
+    previous[test] = baseline.predict_proba(x[test])
+    base[repo] = measure(test,previous[test])
+    hold[repo]['diagnostics'] = reliability(y[test],prediction,previous[test])
 print(result, {k:(v['n'],v['accuracy']) for k,v in hold.items()})
 v,m = fit(idx)
 temp = 1.0
@@ -124,5 +148,5 @@ data = dict(labels=labels.tolist(),ngrams=2,intercept=(m.intercept_/temp).tolist
 examples = ['CSV exporter crashes after update','How can I build this?', 'DOC: fix broken links in README',
             'please support batched requests','Unknownxyz','[BUG] fails with TypeError','Is this possible?']
 parity = [dict(text=t,scores=softmax(m.decision_function(features(v,[clean(t)]))[0]/temp).tolist()) for t in examples]
-for name,obj in [('intent-v6',data),('intent-results',dict(cv=result,holdout=hold,baseline=base)),('intent-parity',parity)]:
+for name,obj in [('intent-v6',data),('intent-results',dict(cv=result,holdout=hold,baseline=base,diagnostics=reliability(y,transfer,previous))),('intent-parity',parity)]:
     Path('ml/'+name+'.json').write_text(json.dumps(obj,separators=(',',':')))

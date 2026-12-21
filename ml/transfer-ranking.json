@@ -1,0 +1,255 @@
+{
+  "denoland/deno": {
+    "n": 17,
+    "metrics": {
+      "current": {
+        "recall@1": 0.7059,
+        "recall@3": 0.9412,
+        "recall@5": 0.9412,
+        "mrr": 0.8289
+      },
+      "bm25": {
+        "recall@1": 0.7059,
+        "recall@3": 0.8235,
+        "recall@5": 0.8824,
+        "mrr": 0.776
+      },
+      "fusion": {
+        "recall@1": 0.7059,
+        "recall@3": 0.8824,
+        "recall@5": 0.8824,
+        "mrr": 0.798
+      }
+    },
+    "rows": [
+      {
+        "query": 28051,
+        "target": 28044,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 27896,
+        "target": 26587,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 27679,
+        "target": 20374,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 27443,
+        "target": 27286,
+        "current": 11,
+        "bm25": 17,
+        "fusion": 15
+      },
+      {
+        "query": 27412,
+        "target": 26782,
+        "current": 2,
+        "bm25": 3,
+        "fusion": 2
+      },
+      {
+        "query": 27092,
+        "target": 27079,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 27031,
+        "target": 26102,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 26602,
+        "target": 26543,
+        "current": 2,
+        "bm25": 10,
+        "fusion": 6
+      },
+      {
+        "query": 26212,
+        "target": 17572,
+        "current": 2,
+        "bm25": 5,
+        "fusion": 3
+      },
+      {
+        "query": 26036,
+        "target": 24403,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 25832,
+        "target": 20885,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 25778,
+        "target": 24504,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 25033,
+        "target": 18884,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 24951,
+        "target": 24863,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 23777,
+        "target": 21709,
+        "current": 1,
+        "bm25": 2,
+        "fusion": 1
+      },
+      {
+        "query": 23697,
+        "target": 23644,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 23189,
+        "target": 21905,
+        "current": 2,
+        "bm25": 1,
+        "fusion": 2
+      }
+    ]
+  },
+  "nodejs/node": {
+    "n": 12,
+    "metrics": {
+      "current": {
+        "recall@1": 0.8333,
+        "recall@3": 0.9167,
+        "recall@5": 1.0,
+        "mrr": 0.8778
+      },
+      "bm25": {
+        "recall@1": 0.75,
+        "recall@3": 0.8333,
+        "recall@5": 0.8333,
+        "mrr": 0.8056
+      },
+      "fusion": {
+        "recall@1": 0.75,
+        "recall@3": 0.8333,
+        "recall@5": 1.0,
+        "mrr": 0.825
+      }
+    },
+    "rows": [
+      {
+        "query": 61085,
+        "target": 60792,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 57822,
+        "target": 57817,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 57545,
+        "target": 56737,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 56357,
+        "target": 37884,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 56311,
+        "target": 56137,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 55759,
+        "target": 51354,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 55621,
+        "target": 55609,
+        "current": 5,
+        "bm25": 12,
+        "fusion": 5
+      },
+      {
+        "query": 55488,
+        "target": 55410,
+        "current": 1,
+        "bm25": 2,
+        "fusion": 2
+      },
+      {
+        "query": 55267,
+        "target": 54285,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 55122,
+        "target": 47612,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 55107,
+        "target": 51292,
+        "current": 1,
+        "bm25": 1,
+        "fusion": 1
+      },
+      {
+        "query": 55046,
+        "target": 54938,
+        "current": 3,
+        "bm25": 12,
+        "fusion": 5
+      }
+    ]
+  }
+}

@@ -23,3 +23,11 @@ assert.equal(
 );
 
 console.log("Artifact is valid ESM and exports default.fetch");
+const local=(await import('../worker/index.js')).default
+for(const [path,body] of [['api/v1/triage',{text:'Export failed',candidates:['Failed export']}],['api/model'],['app.js'],['style.css'],['']]){
+  const request=()=>new Request('https://test/'+path,body?{method:'POST',body:JSON.stringify(body),headers:{'content-type':'application/json'}}:{})
+  const deployed=await workerModule.default.fetch(request())
+  assert.equal(deployed.status,200)
+  assert.equal(await deployed.text(),await (await local.fetch(request())).text())
+}
+console.log('Bundled predictions, metrics and web assets match Node')

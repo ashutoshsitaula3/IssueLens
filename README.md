@@ -14,7 +14,14 @@ TriageFinch helps maintainers decide which GitHub issues to read first. Scan up 
 2. Open #6 under **Review next**. The classifier suggests Question, but the crash warning flags the mistake. Choose Bug, select **Save & next**, and check **History**.
 3. In **Model lab**, inspect the results on unseen repositories and the linked TypeScript reports behind the duplicate benchmark.
 
-### What changed in 6.0
+### New in 7.0
+
+- Open **Check a bug report** to identify missing steps, expected results, observed behavior and environment details. This is a local pattern check. Notes disappear on reload or queue replacement.
+- In **Scan**, compare reports side by side. Highlighted words occur in both titles. Open **Model lab** for score cutoffs, calibration and Node.js and Deno retrieval results.
+- Cycle between system, dark and light themes. Enable keyboard shortcuts at the foot of the page. Outside input fields, use J and K to navigate, 1–4 to select a label and S to save.
+- Read the [model card and dataset notes](MODEL_CARD.md) for the limits of these experiments.
+
+### Classifier and ranking changes introduced in 6.0
 
 | Test | Previous default | Current | What it measures |
 | --- | ---: | ---: | --- |
@@ -41,6 +48,10 @@ npm run build && npm run validate
 ```
 
 To run in Docker, use `docker build -t triagefinch .` and `docker run --rm -p 127.0.0.1:3000:3000 triagefinch`.
+
+## Verification
+
+CI runs the Node tests, both retrieval checks, bundle parity, Docker smoke tests and a Chrome workflow for guest migration, clearing, review shortcuts, theme switching, pair navigation and phone-width overflow. For the browser check, install Playwright 1.56.1 locally without saving it to package.json, set CHROME_PATH to a Chrome executable and run `node scripts/browser.mjs`. It creates a temporary profile and uses an in-memory SQLite database.
 
 ## Architecture
 
@@ -99,12 +110,18 @@ python ml/evaluate.py titles.local.json
 python ml/semantic.py titles.local.json
 python ml/intent.py titles.local.json
 node scripts/benchmark.mjs
+python3 ml/hybrid_ranker.py
 npm test
 ```
 
 The evaluation script rewrites the model and report files. Review the diff before publishing. To try human feedback, export labels in History, then run `python ml/feedback.py titles.local.json reviews.json`. This writes a separate candidate.local.json, excludes the development titles and ignores uncertain labels. Test on fresh data before replacing a deployed model. No automatic training uses visitor data.
 
 ## API
+
+New clients can use the same paths under `/api/v1/`. In v1, `classify`, `review`, `issues` and `triage` use Intent v6. Versioned triage puts review fields at the top level alongside matches. Unversioned endpoints keep the response formats below. For history writes, v1 requires `X-TriageFinch: review`. The old header remains deprecated on unversioned routes. Neither marker authenticates users.
+
+The Node adapter ignores caller-supplied hosted identity. A hosted deployment requires a trusted gateway that strips incoming identity headers and injects verified identity. Never expose the Worker directly with arbitrary client identity headers. GitHub imports have an eight-second deadline and one retry for selected transient errors. JSON uploads have declared-size and incremental byte limits. Guest history upgrades the existing IndexedDB store in place so clearing data cannot trigger a second import.
+
 
 | Method | Path | Result |
 | --- | --- | --- |

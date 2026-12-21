@@ -30,9 +30,7 @@ for(const {label,text} of train){
 }
 const features=[...counts].filter(([w,c])=>Math.max(...c)>=2&&Math.max(...c)>=2*(1+Math.min(...c))&&!['the','and','with','from','for','when','using','that','this','pandas','dataframe','series','app','typer','typescript','cli','tsc'].includes(w))
 const data={sources:[...new Set(train.map(r=>r.id.split('#')[0]))],train:train.length,test:test.length,features}
-const file='worker/index.js'
-const source=fs.readFileSync(file,'utf8')
-const write=()=>fs.writeFileSync(file,source.replace(/^const learned=.*$/m,'const learned='+JSON.stringify(data)))
+const write=()=>fs.writeFileSync('ml/legacy-v3.json',JSON.stringify(data))
 write()
 const app=(await import('./worker/index.js?evaluate')).default
 const benchmark=[0,0]

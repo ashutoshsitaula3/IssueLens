@@ -145,3 +145,51 @@ test('spelling overlap works for words absent from the fitted vocabulary',async(
  assert.ok(r.matches[0].spelling>.7)
  assert.equal(r.matches[0].lexical,0)
 })
+test('v1 uses one classifier across import, classify, review and triage',async t=>{
+ const text='App crashes'
+ t.mock.method(globalThis,'fetch',async()=>Response.json([{title:text,number:1}]))
+ const prediction=await (await post('v1/review',{text})).json()
+ for(const path of ['v1/classify','v1/triage']){
+  const row=await (await post(path,{text})).json()
+  assert.deepEqual(row.scores,prediction.scores)
+  assert.ok(row.uncertain)
+ }
+ const r=await app.fetch(new Request('https://test/api/v1/issues?repo=a/b'))
+ assert.equal((await r.json()).issues[0].label,prediction.label)
+})
+test('upstream timeouts are bounded and do not return internal messages',async t=>{
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  assert.ok(opts.signal instanceof AbortSignal)
+  throw Object.assign(Error('internal text'),{name:'TimeoutError'})
+ })
+ const r=await getIssues('timeout/project')
+ assert.equal(r.status,504)
+ assert.doesNotMatch(await r.text(),/internal text/)
+})
+test('one transient retry uses the same deadline',async t=>{
+ let signal,calls=0
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  calls++
+  if(calls===1){signal=opts.signal;return new Response(null,{status:503})}
+  assert.equal(opts.signal,signal)
+  return Response.json([])
+ })
+ assert.equal((await getIssues('retry/project')).status,200)
+ assert.equal(calls,2)
+})
+test('bounded cache evicts older entries',async t=>{
+ let calls=0
+ t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json([])})
+ for(let i=0;i<33;i++)await getIssues('evict/r'+i)
+ await getIssues('evict/r32')
+ await getIssues('evict/r0')
+ assert.equal(calls,34)
+})
+test('declared size is checked before parsing, streaming counts UTF-8 bytes',async()=>{
+ const request=(body,length)=>app.fetch(new Request('https://test/api/review',{
+  method:'POST',body,headers:{'content-type':'application/json','content-length':length}
+ }))
+ assert.equal((await request('{','65537')).status,413)
+ assert.equal((await request(JSON.stringify({text:'🌲'.repeat(17000)}),'1')).status,413)
+ assert.equal((await request(new Uint8Array([0xff]),'1')).status,400)
+})

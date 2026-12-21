@@ -1,0 +1,234 @@
+[
+  {
+    "repo": "nodejs/node",
+    "query": 61085,
+    "target": 60792,
+    "evidence": "https://github.com/nodejs/node/issues/61085#issuecomment-3660532399",
+    "text": "bump glob to fix vulnerability CVE-2025-64756",
+    "canonical": "Vulnerability CVE-2025-64756 in all docker images "
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 57822,
+    "target": 57817,
+    "evidence": "https://github.com/nodejs/node/issues/57822#issuecomment-2794384166",
+    "text": "Unable to build Node 23.11 with LLVM 15, Clang 15 and libc++ 15",
+    "canonical": "Unable to build node 23.11 with llvm15, clang 15 and libc++ 15"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 57545,
+    "target": 56737,
+    "evidence": "https://github.com/nodejs/node/issues/57545#issuecomment-2740302922",
+    "text": "Wrong Date Format for specifis Locales",
+    "canonical": "Intl.DateTimeFormat.format() output for fi locale no longer matches chrome or latest ICU data (v22)"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 56357,
+    "target": 37884,
+    "evidence": "https://github.com/nodejs/node/issues/56357#issuecomment-2561744201",
+    "text": "\"zlib.createGzip()._transform\" results in an abort",
+    "canonical": "\"zlib.createGunzip()._transform\" results in an abort"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 56311,
+    "target": 56137,
+    "evidence": "https://github.com/nodejs/node/issues/56311#issuecomment-2552362410",
+    "text": "`dns.lookup` does not return the IPv4 address for \"localhost\"",
+    "canonical": "dns.lookup('localhost', { all: true}) returns only ::1 with Node.js v22.12, while v22.11 returned both ::1 and 127.0.0.1"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55759,
+    "target": 51354,
+    "evidence": "https://github.com/nodejs/node/issues/55759#issuecomment-2461766556",
+    "text": "[ERR_INTERNAL_ASSERTION}",
+    "canonical": "`ERR_INTERNAL_ASSERTION` with Strapi CLI"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55621,
+    "target": 55609,
+    "evidence": "https://github.com/nodejs/node/issues/55621#issuecomment-2449839301",
+    "text": "Node.js 23.1 breaks sonar-scanner ?",
+    "canonical": "Regression in `fs.readFile` "
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55488,
+    "target": 55410,
+    "evidence": "https://github.com/nodejs/node/issues/55488#issuecomment-2428865746",
+    "text": "Node.js v23 - NPM publish fails due to \"tarball data for file ... seems to be corrupted\"",
+    "canonical": "`npm pack` crash in Node 23"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55267,
+    "target": 54285,
+    "evidence": "https://github.com/nodejs/node/issues/55267#issuecomment-2394724049",
+    "text": "fs.cpSync() not able to copy directory if new directory contains the name of the original directory",
+    "canonical": "fs.cpSync fails when copying to a directory with a name starting with the source directory name"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55122,
+    "target": 47612,
+    "evidence": "https://github.com/nodejs/node/issues/55122#issuecomment-2374882805",
+    "text": "`File` is not serializable",
+    "canonical": "`File` should be clonable via `structuredClone`"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55107,
+    "target": 51292,
+    "evidence": "https://github.com/nodejs/node/issues/55107#issuecomment-2372186430",
+    "text": "Request for a synchronous variant of node:test.test() method",
+    "canonical": "node:test APIs returning Promises clashes with no-floating-promises lint rule"
+  },
+  {
+    "repo": "nodejs/node",
+    "query": 55046,
+    "target": 54938,
+    "evidence": "https://github.com/nodejs/node/issues/55046#issuecomment-2365235329",
+    "text": "Deprecation Warning After Node Update",
+    "canonical": "[v22.8.0] - DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead."
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 28051,
+    "target": 28044,
+    "evidence": "https://github.com/denoland/deno/issues/28051#issuecomment-2650389124",
+    "text": "`deno compile` can not work in latest canary",
+    "canonical": "Deno compile panics on canary"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27896,
+    "target": 26587,
+    "evidence": "https://github.com/denoland/deno/issues/27896#issuecomment-2628288955",
+    "text": "allow ranged version in auto import",
+    "canonical": "Some version ranges (`<`, `>`, `<=`, `>=`) not working."
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27679,
+    "target": 20374,
+    "evidence": "https://github.com/denoland/deno/issues/27679#issuecomment-2593200652",
+    "text": "Importing `deno.jsonc` file inside `.ts` file",
+    "canonical": "Consider supporting importing files as `jsonc` / `json5`"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27443,
+    "target": 27286,
+    "evidence": "https://github.com/denoland/deno/issues/27443#issuecomment-2558271509",
+    "text": "\"Cannot convert a BigInto value to a number\" when using `exists` from `jsr:@std/fs`",
+    "canonical": "TypeError in Deno.stat on Windows with exFAT-formatted drives"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27412,
+    "target": 26782,
+    "evidence": "https://github.com/denoland/deno/issues/27412#issuecomment-2557869952",
+    "text": "The jsxSingleQuote option should be provided in the Deno formatter. like Prettier.",
+    "canonical": "Preserve double quotes in JSX with deno fmt"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27092,
+    "target": 27079,
+    "evidence": "https://github.com/denoland/deno/issues/27092#issuecomment-2501335184",
+    "text": "CreateRequire broke at v2.1.0",
+    "canonical": "It has become more difficult to import PrismaClient in Deno 2.1"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 27031,
+    "target": 26102,
+    "evidence": "https://github.com/denoland/deno/issues/27031#issuecomment-2495586132",
+    "text": "Deno compile – doesn't work with unstable sloppy imports",
+    "canonical": "Support sloppy imports in `deno compile`"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 26602,
+    "target": 26543,
+    "evidence": "https://github.com/denoland/deno/issues/26602#issuecomment-2442247541",
+    "text": "npm:otplib uninstall, Deno has panicked",
+    "canonical": "Panic on deno install when config file contains \\r\\n newlines"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 26212,
+    "target": 17572,
+    "evidence": "https://github.com/denoland/deno/issues/26212#issuecomment-2412027195",
+    "text": "deno.json not used as config by default when installing global script",
+    "canonical": "`install` doesn't auto discover config file"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 26036,
+    "target": 24403,
+    "evidence": "https://github.com/denoland/deno/issues/26036#issuecomment-2399112922",
+    "text": "The `deno.lock` does not follow the user's fmt configuration",
+    "canonical": "Respect formatting in deno.lock"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 25832,
+    "target": 20885,
+    "evidence": "https://github.com/denoland/deno/issues/25832#issuecomment-2369067363",
+    "text": "`deno compile` does not include local binary files read by the source code in the output",
+    "canonical": "Embed files when using deno compile "
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 25778,
+    "target": 24504,
+    "evidence": "https://github.com/denoland/deno/issues/25778#issuecomment-2365234863",
+    "text": "deno.json(workspace): Warning \"compilerOptions\" field can only be specified in the workspace root deno.json file",
+    "canonical": "Support compilerOptions in workspace members"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 25033,
+    "target": 18884,
+    "evidence": "https://github.com/denoland/deno/issues/25033#issuecomment-2288709846",
+    "text": "feat: LSP should suggest `@ts-types` for npm packages with missing types",
+    "canonical": "lsp: quick fix for adding a `// @ts-types=\"npm:@types/...\"` directive"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 24951,
+    "target": 24863,
+    "evidence": "https://github.com/denoland/deno/issues/24951#issuecomment-2275928179",
+    "text": "LSP incorrectly gives error on npm imports when there is no package.json or deno.json",
+    "canonical": "regression lsp looks for a node_modules folder incorrectly"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 23777,
+    "target": 21709,
+    "evidence": "https://github.com/denoland/deno/issues/23777#issuecomment-2105883214",
+    "text": "Jupyter: Hints only pop up in the same cell. Variables are shown as unrecognized otherwise",
+    "canonical": "Allow sharing declarations for type checking between jupyter notebook cells"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 23697,
+    "target": 23644,
+    "evidence": "https://github.com/denoland/deno/issues/23697#issuecomment-2095053089",
+    "text": "Deno panic when running modules from jsr.io via https specifiers",
+    "canonical": "HTTPS import of jsr package with dependencies makes deno panic"
+  },
+  {
+    "repo": "denoland/deno",
+    "query": 23189,
+    "target": 21905,
+    "evidence": "https://github.com/denoland/deno/issues/23189#issuecomment-2033023222",
+    "text": "Fmt destroys GitHub Blockquote highlights (TIP, WARNING) etc",
+    "canonical": "fmt: breaks gfm callouts"
+  }
+]

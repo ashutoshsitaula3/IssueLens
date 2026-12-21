@@ -41,3 +41,34 @@ nav button.active{box-shadow:inset 0 -2px #49f2d0}
 @media(max-width:850px){.scanGrid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.metrics div{padding:11px 16px}.metrics b{font-size:24px}.heading .actions{margin-top:6px}.heading .actions button{padding:9px;font-size:13px}}
 @media(max-width:540px){.top nav button{padding:8px 5px;font-size:13px}.heading .actions{width:100%}.heading .actions button{flex-grow:1}.panel{min-width:0}}
 body{font-size:16px}.top strong small{font-size:12px} .top nav{flex-wrap:wrap} .top strong{flex-shrink:0} .pairTitle small{white-space:nowrap} .panel .reason{margin-top:16px}
+#theme{background:#203952;border:1px solid #466078;color:#ddf8f3;padding:7px 10px}
+#keys{width:auto;accent-color:var(--green)}
+#checklist ul{padding-left:21px}
+#checklist small{display:block;margin:10px 0}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.side .pairTitle{display:block;align-self:stretch;padding:12px}
+.side small{display:block;margin-bottom:6px}
+mark{color:#04483c;background:#a6f4d8;border-radius:3px}
+@media(max-width:1120px){.top{gap:8px}.top nav button{padding:8px}}
+@media(max-width:620px){.side{grid-template-columns:1fr}.top strong{width:calc(100% - 95px)}.top #session{margin-left:auto}.top a{padding:5px}.top{gap:5px}}
+
+html[data-theme="Dark"] body{color-scheme:dark;background:#0b1423;color:#e3ecf5;--line:#30435b;--green:#6be4ca}
+html[data-theme="Dark"] body article,html[data-theme="Dark"] body aside,html[data-theme="Dark"] body .panel,html[data-theme="Dark"] body dialog,html[data-theme="Dark"] body button,html[data-theme="Dark"] body input,html[data-theme="Dark"] body select,html[data-theme="Dark"] body textarea{background:#142239;border-color:#354861}
+html[data-theme="Dark"] body button:hover,html[data-theme="Dark"] body .pairTitle,html[data-theme="Dark"] body nav button.active{background:#203652}
+html[data-theme="Dark"] body button.selected,html[data-theme="Dark"] body .pairTitle:hover{background:#174945}
+html[data-theme="Dark"] body small,html[data-theme="Dark"] body p,html[data-theme="Dark"] body th,html[data-theme="Dark"] body label,html[data-theme="Dark"] body .item small,html[data-theme="Dark"] body #number,html[data-theme="Dark"] body #analysis>.match+small{color:#b2c5da}
+html[data-theme="Dark"] body .primary,html[data-theme="Dark"] body .best i{background:#007867;color:white}
+html[data-theme="Dark"] body .track{background:#34465c}
+html[data-theme="Dark"] body .reason{background:#392e1d;color:#ffe1ae}
+html[data-theme="Dark"] body .pairTitle small,html[data-theme="Dark"] body a{color:#7cead2}
+
+@media(prefers-color-scheme:dark){html[data-theme="Auto"] body{color-scheme:dark;background:#0b1423;color:#e3ecf5;--line:#30435b;--green:#6be4ca}
+html[data-theme="Auto"] body article,html[data-theme="Auto"] body aside,html[data-theme="Auto"] body .panel,html[data-theme="Auto"] body dialog,html[data-theme="Auto"] body button,html[data-theme="Auto"] body input,html[data-theme="Auto"] body select,html[data-theme="Auto"] body textarea{background:#142239;border-color:#354861}
+html[data-theme="Auto"] body button:hover,html[data-theme="Auto"] body .pairTitle,html[data-theme="Auto"] body nav button.active{background:#203652}
+html[data-theme="Auto"] body button.selected,html[data-theme="Auto"] body .pairTitle:hover{background:#174945}
+html[data-theme="Auto"] body small,html[data-theme="Auto"] body p,html[data-theme="Auto"] body th,html[data-theme="Auto"] body label,html[data-theme="Auto"] body .item small,html[data-theme="Auto"] body #number,html[data-theme="Auto"] body #analysis>.match+small{color:#b2c5da}
+html[data-theme="Auto"] body .primary,html[data-theme="Auto"] body .best i{background:#007867;color:white}
+html[data-theme="Auto"] body .track{background:#34465c}
+html[data-theme="Auto"] body .reason{background:#392e1d;color:#ffe1ae}
+html[data-theme="Auto"] body .pairTitle small,html[data-theme="Auto"] body a{color:#7cead2}
+}

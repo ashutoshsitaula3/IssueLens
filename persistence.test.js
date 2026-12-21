@@ -52,3 +52,20 @@ test('review desk serves its icon and marks history writes',async()=>{
  assert.match((await read('finch.svg')).headers.get('content-type'),/svg/)
  assert.match(await (await read('app.js')).text(),/X-TriageFinch.*review/)
 })
+test('strict history rejects legacy headers and invalid media types without writing',async t=>{
+ const DB=connect(':memory:')
+ t.after(()=>DB.close())
+ const post=(path,h,type,strict=false)=>app.fetch(new Request('https://app.test/api/'+path,{
+  method:'POST',headers:{'oai-authenticated-user-id':'one','content-type':type,[h]:'review'},body:JSON.stringify(row)
+ }),{DB,STRICT_REVIEW_HEADERS:strict})
+ assert.equal((await post('history','x-issuelens','application/json',true)).status,403)
+ assert.equal((await post('v1/history','x-issuelens','application/json')).status,403)
+ assert.equal((await post('history','x-triagefinch','application/jsonp')).status,403)
+ assert.equal((await (await history(DB,'one')).json()).rows.length,0)
+ assert.equal((await post('v1/history','x-triagefinch','application/json; charset=utf-8')).status,201)
+})
+test('database errors return a generic failure',async()=>{
+ const res=await history({prepare(){throw Error('internal database details')}},'one')
+ assert.equal(res.status,503)
+ assert.doesNotMatch(await res.text(),/internal database details/)
+})
