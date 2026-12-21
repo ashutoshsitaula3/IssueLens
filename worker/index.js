@@ -1,3 +1,6 @@
+import retrieval from '../ml/retrieval.json' with {type:'json'}
+import evaluation from '../ml/intent-results.json' with {type:'json'}
+import intent from '../ml/intent-v6.json' with {type:'json'}
 import semantic from '../ml/semantic-v5.json' with {type:'json'}
 import nb from '../ml/nb-v4.json' with {type:'json'}
 import logistic from '../ml/logistic-v4.json' with {type:'json'}
@@ -7,6 +10,7 @@ const readAsset=file=>readFileSync(new URL('../web/'+file,import.meta.url),'utf8
 const finch=readAsset('finch.svg')
 const page=readAsset('index.html'),css=readAsset('style.css'),client=readAsset('app.js')
 // Match the offline vectorizer, including term frequency and L2 normalization.
+const cues=intent.cues.map(c=>({...c,regex:new RegExp(c.pattern)}))
 function predict(model,text){
   const cleaned=text.normalize('NFKC').toLowerCase().trim().replace(/^(?:\[?(?:bug|enh|docs?|qst|question|api|perf|tst|depr|cln|ref|reg|bld|style|ci|typ|err|compat|feature request)\]?\s*(?::\s*|\s*-\s*|\s+))+/,'')
   const tokens=cleaned.match(/[a-z0-9]+/g)||[]
@@ -18,19 +22,34 @@ function predict(model,text){
     terms.push({word,value:idf*count,coef})
   }
   const norm=Math.hypot(...terms.map(t=>t.value))||1
-  const logits=model.intercept.map((b,i)=>terms.reduce((sum,t)=>sum+t.value*t.coef[i]/norm,b))
+  for(const term of terms)term.value/=norm
+  if(model===intent){
+    for(const {name,regex,coef} of cues){
+      const hit=regex.exec(cleaned)
+      if(hit)terms.push({word:hit[0],cue:name,value:1,coef})
+    }
+  }
+  const logits=model.intercept.map((b,i)=>terms.reduce((sum,t)=>sum+t.value*t.coef[i],b))
   const weights=logits.map(x=>Math.exp(x-Math.max(...logits)))
   const sum=weights.reduce((a,b)=>a+b,0)
   const scores=model.labels.map((label,i)=>({label,weight:weights[i]/sum})).sort((a,b)=>b.weight-a.weight)
   const first=model.labels.indexOf(scores[0].label),second=model.labels.indexOf(scores[1].label)
-  const signals=terms.map(t=>({word:t.word,effect:(t.coef[first]-t.coef[second])*t.value/norm})).sort((a,b)=>b.effect-a.effect).filter(t=>t.effect>0).slice(0,6)
+  const signals=terms.map(t=>({word:t.word,cue:t.cue,effect:(t.coef[first]-t.coef[second])*t.value})).sort((a,b)=>b.effect-a.effect).filter(t=>t.effect>0).slice(0,6)
   return {label:terms.length?scores[0].label:'Uncertain',scores,signals}
 }
 function review(text){
-  const primary=predict(nb,text),alternative=predict(logistic,text)
-  const uncertain=primary.label==='Uncertain'||primary.label!==alternative.label||primary.scores[0].weight-primary.scores[1].weight<0.1
+  const primary=predict(intent,text),alternative=predict(logistic,text),baseline=predict(nb,text)
+  const reasons=[]
+  const [first,second]=primary.scores
+  if(primary.label==='Uncertain')reasons.push('No recognized evidence')
+  else{
+    if(primary.label!=='Bug'&&/\b(crash(?:es|ed|ing)?|segfault|data loss|production outage)\b/i.test(text))reasons.push('Crash or outage language conflicts with the label')
+    if(first.weight<.5)reasons.push('Weak evidence')
+    if(first.weight-second.weight<.1)reasons.push('Close alternatives')
+    if(primary.label!==baseline.label)reasons.push('Disagrees with Naive Bayes')
+  }
   const urgent=/\b(data loss|loses data|deletes? files|production outage|corrupts? data)\b/i.test(text)
-  return {...primary,alternative,uncertain,priority:urgent?'High':'Normal'}
+  return {...primary,model:'Intent v6',alternative,baseline,reasons,uncertain:reasons.length>0,priority:urgent?'High':'Normal'}
 }
 // Multinomial naive Bayes. Equal class priors, Laplace smoothing.
 const corpus={
@@ -103,20 +122,63 @@ function meaning(a,b){
  const lsa=Math.max(0,Math.min(1,a.latent.reduce((s,x,i)=>s+x*b.latent[i],0)/(a.norm*b.norm||1)))
  return {concepts:common,semantic:+Math.max(overlap,.65*lsa+.35*overlap).toFixed(4)}
 }
+function vectorize(text){
+  const vector=counts(words(text).filter(w=>!stop.has(w)).map(w=>w==='crashes'?'crash':w))
+  const grams=new Set()
+  for(const term of vector.keys()){
+    if(term.length<4)continue
+    const token='^'+term+'$'
+    for(let i=0;i+2<token.length;i++)grams.add(token.slice(i,i+3))
+  }
+  return {grams,vector,norm:Math.hypot(...vector.values()),features:features(text)}
+}
+// Downweight terms repeated across this queue, without training on visitor data.
+function weightTerms(vectors){
+  const df=new Map()
+  for(const {vector} of vectors)for(const w of vector.keys())df.set(w,(df.get(w)||0)+1)
+  for(const v of vectors){
+    v.weighted=new Map([...v.vector].map(([w,n])=>[w,n*(1+Math.log((vectors.length+1)/(df.get(w)+1)))]))
+    v.length=Math.hypot(...v.weighted.values())
+  }
+  return vectors
+}
+function compare(a,b){
+  const shared=[...b.vector.keys()].filter(w=>a.vector.has(w))
+  const dot=shared.reduce((sum,w)=>sum+a.vector.get(w)*b.vector.get(w),0)
+  const lexical=+(dot/(a.norm*b.norm||1)).toFixed(4)
+  const detail=meaning(a.features,b.features)
+  // Character overlap keeps related identifiers and inflected words discoverable.
+  let common=0
+  for(const g of a.grams)if(b.grams.has(g))common++
+  const spelling=+(common/(Math.sqrt(a.grams.size*b.grams.size)||1)).toFixed(4)
+  const weighted=shared.reduce((sum,w)=>sum+a.weighted.get(w)*b.weighted.get(w),0)/(a.length*b.length||1)
+  const grounded=detail.concepts.length?detail.semantic:.25*detail.semantic
+  const similarity=lexical===1?1:Math.min(1,+(.55*weighted+.25*spelling+.2*grounded).toFixed(4))
+  // Keep strong paraphrases discoverable even when they have no exact words.
+  const paraphrase=detail.concepts.length>=2&&detail.semantic>=.7?detail.semantic:0
+  return {similarity:Math.max(similarity,paraphrase),lexical,spelling,weighted:+weighted.toFixed(4),...detail,shared}
+}
 function similar(text,candidates){
-  const origin=features(text)
-  const vector=s=>counts(words(s).filter(w=>!stop.has(w)).map(w=>w === 'crashes' ? 'crash' : w))
-  const norm=m=>Math.hypot(...m.values())
-  const q=vector(text)
-  return candidates.map((candidate,i)=>{
-    const v=vector(candidate)
-    const shared=[...v.keys()].filter(w=>q.has(w))
-    const dot=shared.reduce((sum,w)=>sum+q.get(w)*v.get(w),0)
-    const lexical=+(dot/(norm(q)*norm(v)||1)).toFixed(4)
-    const detail=meaning(origin,features(candidate))
-    const similarity=Math.max(lexical,detail.semantic)
-    return {index:i,text:candidate,similarity,lexical,...detail,shared}
-  }).sort((a,b)=>b.similarity-a.similarity)
+  const [origin,...vectors]=weightTerms([text,...candidates].map(vectorize))
+  return candidates.map((text,index)=>({index,text,...compare(origin,vectors[index])}))
+    .sort((a,b)=>b.similarity-a.similarity)
+}
+// Encode each issue once and inspect each unordered pair once. No persistence.
+function scan(titles){
+  const vectors=weightTerms(titles.map(vectorize))
+  const issues=titles.map((text,index)=>{
+    const {label,priority,reasons,uncertain}=review(text)
+    return {index,label,priority,reasons,uncertain}
+  })
+  const pairs=[]
+  for(let i=0;i<titles.length;i++){
+    for(let j=i+1;j<titles.length;j++){
+      const m=compare(vectors[i],vectors[j])
+      if(m.similarity>0)pairs.push({i,j,similarity:m.similarity,lexical:m.lexical,semantic:m.semantic,spelling:m.spelling,concepts:m.concepts.slice(0,6)})
+    }
+  }
+  pairs.sort((a,b)=>b.similarity-a.similarity)
+  return {issues,pairs:pairs.slice(0,50),compared:titles.length*(titles.length-1)/2}
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
 const error=(message,status)=>json({error:message},status)
@@ -163,15 +225,21 @@ async function route(request,env){
     if(path==='/app.js')return new Response(client,{headers:{'content-type':'text/javascript;charset=utf-8'}})
     if(path==='/finch.svg')return new Response(finch,{headers:{'content-type':'image/svg+xml'}})
     if(path==='/style.css')return new Response(css,{headers:{'content-type':'text/css;charset=utf-8'}})
-    if(path==='/api/model')return json({...report,release:'5.0',legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
+    if(path==='/api/model')return json({...report,release:'6.0',intent:evaluation,retrieval,legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
     if(path==='/api/issues')return repositoryIssues(new URL(request.url).searchParams.get('repo'),env.GITHUB_TOKEN)
     if(path==='/health')return json({status:'ok'})
   }
-  if(!['/api/classify','/api/similar','/api/triage','/api/review'].includes(path))return error('Unknown route',404)
+  if(!['/api/scan','/api/classify','/api/similar','/api/triage','/api/review'].includes(path))return error('Unknown route',404)
   if(request.method!=='POST')return error('Use POST',405)
   if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return error('Expected application/json',415)
   const data=await bodyJSON(request)
   if(data instanceof Response)return data
+  if(path==='/api/scan'){
+    const titles=data?.titles
+    if(!Array.isArray(titles)||!titles.length||titles.length>50||!titles.every(t=>valid(t)&&t.length<=512))
+      return error('Send 1–50 nonblank titles of up to 512 characters.',422)
+    return json(scan(titles))
+  }
   if(!valid(data?.text))return error('Enter 1–4000 characters of issue text.',422)
   const {text,candidates=[]}=data
   if(path==='/api/review')return json(review(text))

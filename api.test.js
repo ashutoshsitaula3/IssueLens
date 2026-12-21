@@ -82,3 +82,66 @@ test('token imports refuse private repositories before reading issues',async t=>
  const res=await app.fetch(new Request('http://localhost/api/issues?repo=test/private'),{GITHUB_TOKEN:'fixture'})
  assert.equal(res.status,404);assert.equal(fn.mock.callCount(),1)
 })
+
+import intentParity from './ml/intent-parity.json' with {type:'json'}
+import evaluation from './ml/intent-results.json' with {type:'json'}
+
+test('Intent v6 matches the Python word, bigram and cue pipeline',async()=>{
+ for(const {text,scores} of intentParity){
+  const r=await (await post('review',{text})).json()
+  assert.equal(r.model,'Intent v6')
+  for(const {label,weight} of r.scores)assert.ok(Math.abs(weight-scores[report.labels.indexOf(label)])<1e-9)
+ }
+})
+test('a crash mislabeled by both models is escalated',async()=>{
+ const r=await (await post('review',{text:'App crashes when exporting a large CSV file'})).json()
+ assert.ok(r.label==='Bug'||(r.uncertain&&r.reasons.some(s=>s.includes('Crash'))))
+})
+test('repository holdouts partition training and account for unknown words',()=>{
+ let n=0
+ for(const [repo,m] of Object.entries(evaluation.holdout)){
+   assert.equal(m.n,split.training.filter(r=>r.id.startsWith(repo+'#')).length)
+   assert.equal(m.n,evaluation.baseline[repo].n)
+   assert.equal(m.runtime.classified+m.runtime.abstained,m.n)
+   assert.ok(m.correct>=m.runtime.correct&&m.correct-m.runtime.correct<=m.runtime.abstained)
+   n+=m.n
+ }
+ assert.equal(n,1080)
+ assert.equal(evaluation.cv.bands.reduce((sum,b)=>sum+b.n,0),n)
+})
+test('scan compares each unique pair and routes urgent titles',async()=>{
+ const titles=['Data loss on export','Application freezes during login','App hangs while signing in']
+ const {issues,pairs,compared}=await (await post('scan',{titles})).json()
+ assert.equal(compared,3)
+ assert.equal(issues[0].priority,'High')
+ assert.deepEqual([pairs[0].i,pairs[0].j],[1,2])
+ assert.equal(pairs[0].lexical,0)
+ assert.ok(pairs[0].similarity>.8)
+ assert.ok(pairs.every(p=>p.i<p.j))
+ assert.equal(new Set(pairs.map(p=>p.i+':'+p.j)).size,pairs.length)
+})
+test('scan is bounded, stable for ties and omits zero evidence',async()=>{
+ const large=await (await post('scan',{titles:Array(50).fill('Import failed')})).json()
+ assert.equal(large.pairs.length,50)
+ assert.equal(large.compared,1225)
+ assert.deepEqual(large.pairs.slice(0,2).map(p=>p.j),[1,2])
+ assert.equal((await (await post('scan',{titles:['a','the']})).json()).pairs.length,0)
+})
+test('scan rejects malformed and oversized batches',async()=>{
+ for(const titles of [null,{},[],[1],[' '],['x'.repeat(513)],Array(51).fill('a')]){
+  assert.equal((await post('scan',{titles})).status,422)
+ }
+})
+test('scan and per-issue results use the same corpus weighting',async()=>{
+ const titles=['Export fails','CSV export fails','Export freezes','Export exception']
+ const {pairs}=await (await post('scan',{titles})).json()
+ const {matches}=await (await post('similar',{text:titles[0],candidates:titles.slice(1)})).json()
+ for(const pair of pairs.filter(p=>p.i===0)){
+  assert.equal(pair.similarity,matches.find(m=>m.index===pair.j-1).similarity)
+ }
+})
+test('spelling overlap works for words absent from the fitted vocabulary',async()=>{
+ const r=await (await post('similar',{text:'fluxgraphite',candidates:['fluxgraphites','nanoquartz']})).json()
+ assert.ok(r.matches[0].spelling>.7)
+ assert.equal(r.matches[0].lexical,0)
+})

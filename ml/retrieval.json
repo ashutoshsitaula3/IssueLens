@@ -1,0 +1,468 @@
+{
+  "development": {
+    "n": 22,
+    "summary": {
+      "lexical": {
+        "top1": 11,
+        "top3": 14,
+        "top5": 15,
+        "mrr": 0.6036
+      },
+      "previous": {
+        "top1": 10,
+        "top3": 11,
+        "top5": 11,
+        "mrr": 0.5296
+      },
+      "similarity": {
+        "top1": 14,
+        "top3": 15,
+        "top5": 17,
+        "mrr": 0.6907
+      }
+    },
+    "rows": [
+      {
+        "query": 65075,
+        "target": 64490,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/65075#issuecomment-6544425849",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 64983,
+        "target": 57553,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/64983#issuecomment-6749719527",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 64314,
+        "target": 9998,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/64314#issuecomment-5720680826",
+        "lexical": 22,
+        "previous": 22,
+        "similarity": 13
+      },
+      {
+        "query": 63920,
+        "target": 56885,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63920#issuecomment-5359036397",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 63655,
+        "target": 38663,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63655#issuecomment-5015375931",
+        "lexical": 22,
+        "previous": 10,
+        "similarity": 20
+      },
+      {
+        "query": 63645,
+        "target": 38963,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63645#issuecomment-4970481686",
+        "lexical": 8,
+        "previous": 6,
+        "similarity": 8
+      },
+      {
+        "query": 63490,
+        "target": 44253,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63490#issuecomment-4480192501",
+        "lexical": 1,
+        "previous": 3,
+        "similarity": 1
+      },
+      {
+        "query": 63416,
+        "target": 58992,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63416#issuecomment-4276891516",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 63332,
+        "target": 17473,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63332#issuecomment-4179453589",
+        "lexical": 6,
+        "previous": 11,
+        "similarity": 5
+      },
+      {
+        "query": 63315,
+        "target": 23689,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63315#issuecomment-4148730562",
+        "lexical": 4,
+        "previous": 6,
+        "similarity": 5
+      },
+      {
+        "query": 63266,
+        "target": 30825,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63266#issuecomment-4082874384",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 63264,
+        "target": 21985,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63264#issuecomment-4081968705",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 63211,
+        "target": 19503,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/63211#issuecomment-3996505247",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 62943,
+        "target": 60162,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62943#issuecomment-3704965042",
+        "lexical": 3,
+        "previous": 7,
+        "similarity": 1
+      },
+      {
+        "query": 62773,
+        "target": 62326,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62773#issuecomment-3544950895",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 62756,
+        "target": 42690,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62756#issuecomment-3532459505",
+        "lexical": 2,
+        "previous": 7,
+        "similarity": 1
+      },
+      {
+        "query": 62749,
+        "target": 61176,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62749#issuecomment-3521483587",
+        "lexical": 8,
+        "previous": 6,
+        "similarity": 7
+      },
+      {
+        "query": 62691,
+        "target": 38520,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62691#issuecomment-3464093102",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 62624,
+        "target": 34955,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62624#issuecomment-3417427829",
+        "lexical": 22,
+        "previous": 22,
+        "similarity": 15
+      },
+      {
+        "query": 62566,
+        "target": 38347,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62566#issuecomment-3382883600",
+        "lexical": 7,
+        "previous": 8,
+        "similarity": 3
+      },
+      {
+        "query": 62498,
+        "target": 41901,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62498#issuecomment-3342296331",
+        "lexical": 2,
+        "previous": 8,
+        "similarity": 1
+      },
+      {
+        "query": 62494,
+        "target": 4196,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/62494#issuecomment-3337944718",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      }
+    ]
+  },
+  "validation": {
+    "n": 30,
+    "summary": {
+      "lexical": {
+        "top1": 15,
+        "top3": 23,
+        "top5": 25,
+        "mrr": 0.6459
+      },
+      "previous": {
+        "top1": 10,
+        "top3": 19,
+        "top5": 20,
+        "mrr": 0.504
+      },
+      "similarity": {
+        "top1": 18,
+        "top3": 26,
+        "top5": 26,
+        "mrr": 0.7449
+      }
+    },
+    "rows": [
+      {
+        "query": 61295,
+        "target": 60063,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61295#issuecomment-2687331402",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 61249,
+        "target": 36060,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61249#issuecomment-2676774349",
+        "lexical": 1,
+        "previous": 6,
+        "similarity": 1
+      },
+      {
+        "query": 61168,
+        "target": 31033,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61168#issuecomment-2654639228",
+        "lexical": 1,
+        "previous": 2,
+        "similarity": 1
+      },
+      {
+        "query": 61146,
+        "target": 26914,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61146#issuecomment-2644225591",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 61083,
+        "target": 37527,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61083#issuecomment-2625175354",
+        "lexical": 10,
+        "previous": 10,
+        "similarity": 6
+      },
+      {
+        "query": 61064,
+        "target": 59346,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61064#issuecomment-2619593000",
+        "lexical": 2,
+        "previous": 3,
+        "similarity": 1
+      },
+      {
+        "query": 61059,
+        "target": 55671,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61059#issuecomment-2619708601",
+        "lexical": 30,
+        "previous": 18,
+        "similarity": 16
+      },
+      {
+        "query": 61046,
+        "target": 59997,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/61046#issuecomment-2613944903",
+        "lexical": 3,
+        "previous": 8,
+        "similarity": 1
+      },
+      {
+        "query": 60993,
+        "target": 58330,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/60993#issuecomment-2599786883",
+        "lexical": 2,
+        "previous": 3,
+        "similarity": 2
+      },
+      {
+        "query": 60916,
+        "target": 52822,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/60916#issuecomment-2572157576",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 58701,
+        "target": 40316,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58701#issuecomment-2137988817",
+        "lexical": 2,
+        "previous": 3,
+        "similarity": 2
+      },
+      {
+        "query": 58681,
+        "target": 47027,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58681#issuecomment-2136003382",
+        "lexical": 30,
+        "previous": 30,
+        "similarity": 7
+      },
+      {
+        "query": 58457,
+        "target": 54063,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58457#issuecomment-2098748654",
+        "lexical": 1,
+        "previous": 2,
+        "similarity": 1
+      },
+      {
+        "query": 58329,
+        "target": 57228,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58329#issuecomment-2079611504",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 58325,
+        "target": 57688,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58325#issuecomment-2096957369",
+        "lexical": 5,
+        "previous": 9,
+        "similarity": 2
+      },
+      {
+        "query": 58241,
+        "target": 42384,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58241#issuecomment-2064785534",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 58218,
+        "target": 26981,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58218#issuecomment-2061426056",
+        "lexical": 1,
+        "previous": 2,
+        "similarity": 1
+      },
+      {
+        "query": 58179,
+        "target": 25083,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58179#issuecomment-2053544384",
+        "lexical": 1,
+        "previous": 3,
+        "similarity": 1
+      },
+      {
+        "query": 58158,
+        "target": 58074,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/58158#issuecomment-2052112250",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 55564,
+        "target": 55538,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55564#issuecomment-1697906807",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 55563,
+        "target": 32495,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55563#issuecomment-1697805189",
+        "lexical": 2,
+        "previous": 2,
+        "similarity": 2
+      },
+      {
+        "query": 55553,
+        "target": 33912,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55553#issuecomment-1696486805",
+        "lexical": 9,
+        "previous": 7,
+        "similarity": 7
+      },
+      {
+        "query": 55549,
+        "target": 47595,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55549#issuecomment-1696071028",
+        "lexical": 3,
+        "previous": 7,
+        "similarity": 2
+      },
+      {
+        "query": 55457,
+        "target": 40450,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55457#issuecomment-1688600384",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 55345,
+        "target": 40328,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55345#issuecomment-1998130848",
+        "lexical": 5,
+        "previous": 8,
+        "similarity": 2
+      },
+      {
+        "query": 55263,
+        "target": 45187,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55263#issuecomment-1665199087",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      },
+      {
+        "query": 55260,
+        "target": 26892,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55260#issuecomment-1664739830",
+        "lexical": 30,
+        "previous": 30,
+        "similarity": 1
+      },
+      {
+        "query": 55220,
+        "target": 41730,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55220#issuecomment-1659358241",
+        "lexical": 2,
+        "previous": 2,
+        "similarity": 2
+      },
+      {
+        "query": 55154,
+        "target": 36753,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55154#issuecomment-1650625802",
+        "lexical": 2,
+        "previous": 4,
+        "similarity": 3
+      },
+      {
+        "query": 55149,
+        "target": 49755,
+        "evidence": "https://github.com/microsoft/TypeScript/issues/55149#issuecomment-1650102681",
+        "lexical": 1,
+        "previous": 1,
+        "similarity": 1
+      }
+    ]
+  }
+}

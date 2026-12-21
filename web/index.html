@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/finch.svg" type="image/svg+xml"><meta name="theme-color" content="#0b1d36"><meta name="description" content="Review GitHub issues, compare suggested labels and find related reports with TriageFinch."><title>TriageFinch · Review desk</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
 <body>
-<header><div class="wrap top"><strong><img src="/finch.svg" width="44" height="44" alt=""><span>TriageFinch<small>Find patterns. Resolve faster.</small></span></strong><nav><button data-tab="desk" class="active">Review</button><button data-tab="lab">Model lab</button><button data-tab="saved">History</button><button data-tab="docs">API</button></nav><a id="session" hidden target="_top"></a><a href="https://github.com/ashutoshsitaula3/TriageFinch" target="_blank" rel="noopener">GitHub ↗</a></div></header>
+<header><div class="wrap top"><strong><img src="/finch.svg" width="44" height="44" alt=""><span>TriageFinch<small>Find patterns. Resolve faster.</small></span></strong><nav><button data-tab="desk" class="active">Review</button><button data-tab="scan">Scan</button><button data-tab="lab">Model lab</button><button data-tab="saved">History</button><button data-tab="docs">API</button></nav><a id="session" hidden target="_top"></a><a href="https://github.com/ashutoshsitaula3/TriageFinch" target="_blank" rel="noopener">GitHub ↗</a></div></header>
 <main class="wrap">
 <div id="desk">
-<div class="heading"><div><h1>Review queue</h1><p id="progress"></p></div><div class="actions"><button id="openImport">↓ Import issues</button><button class="primary" id="new">＋ New issue</button></div></div>
+<div class="heading"><div><h1>Review queue</h1><p id="progress"></p></div><div class="actions"><button id="openScan">Scan queue</button><button id="openImport">↓ Import issues</button><button class="primary" id="new">＋ New issue</button></div></div>
 <div class="workspace"><aside><div class="tools"><input type="search" id="search" placeholder="Search issues…" aria-label="Search issues"><select id="filter" aria-label="Filter issues"><option>All</option><option>Pending</option><option>Reviewed</option></select></div><div id="queue"></div></aside>
 <article><div class="between"><span id="number"></span><div><button id="prev" aria-label="Previous issue">←</button> <button id="next" aria-label="Next issue">→</button></div></div>
 <label for="text">Issue title or description</label><textarea id="text" maxlength="4000" rows="3"></textarea>
 <div class="between"><small id="source"></small><button id="analyze">Analyze</button></div>
 <div id="analysis" aria-live="polite"></div>
-<div id="review"><label for="choice">Your decision</label><div class="actions"><select id="choice" aria-label="Final label"><option>Bug</option><option>Feature</option><option>Documentation</option><option>Question</option><option>Uncertain</option></select><button id="save" class="primary">Save &amp; next →</button><button id="json">JSON</button></div><p>Change the label to correct it. <span id="storage">Checking storage…</span></p></div>
+<div id="review" hidden><label for="choice">Your decision</label><div class="actions"><select id="choice" aria-label="Final label"><option>Bug</option><option>Feature</option><option>Documentation</option><option>Question</option><option>Uncertain</option></select><button id="save" class="primary">Save &amp; next →</button><button id="json">JSON</button></div><p>Change the label to correct it. <span id="storage">Checking storage…</span></p></div>
 <details><summary>Comparison titles</summary><p>One per line, up to 50. Edit these to check your own list.</p><textarea rows="6" id="candidates" aria-label="Comparison titles"></textarea></details>
 </article></div></div>
-<div id="lab" hidden></div><div id="saved" hidden></div><div id="docs" hidden></div>
-<footer>TriageFinch 5.0 · Only submit non-sensitive reports. Suggestions never change GitHub.</footer>
+<div id="scan" hidden></div><div id="lab" hidden></div><div id="saved" hidden></div><div id="docs" hidden></div>
+<footer>TriageFinch 6.0 · Only submit non-sensitive reports. Suggestions never change GitHub.</footer>
 </main>
 <dialog id="importer"><form id="repoForm"><h2>Import open issues</h2><p>Replace the current queue with recent public issues. Saved decisions stay in History.</p><label for="repo">GitHub repository</label><input id="repo" value="NaturalNode/natural" placeholder="owner/repository" required><p id="message" role="status"></p><div class="actions"><button type="button" id="cancel">Cancel</button><button type="button" id="demo">Use demo</button><button class="primary" id="load">Load issues</button></div></form></dialog>
 <dialog id="payload"><button id="close">Close</button><pre id="raw"></pre></dialog>

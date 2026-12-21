@@ -1,0 +1,212 @@
+[
+  {
+    "query": 61295,
+    "target": 60063,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61295#issuecomment-2687331402",
+    "text": "Object Spread { ...array } Incorrectly Assignable to number[]",
+    "canonical": "Object mistyped as Array when Array is spread into Object"
+  },
+  {
+    "query": 61249,
+    "target": 36060,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61249#issuecomment-2676774349",
+    "text": "A solution to `Property of exported anonymous class type may not be private or protected.`",
+    "canonical": "Allow .d.ts files to represent anonymous class expressions with `private` members"
+  },
+  {
+    "query": 61168,
+    "target": 31033,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61168#issuecomment-2654639228",
+    "text": "Array.flatMap incorrectly narrows types.",
+    "canonical": "flatMap errors when callback returns certain union types"
+  },
+  {
+    "query": 61146,
+    "target": 26914,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61146#issuecomment-2644225591",
+    "text": "Incorrect type in Unreachable code",
+    "canonical": "Control flow analysis should \"work\" in unreachable code"
+  },
+  {
+    "query": 61083,
+    "target": 37527,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61083#issuecomment-2625175354",
+    "text": "Maps with initial values with multiple types unable to infer a union type",
+    "canonical": "new Map() infers type only from the first item in the iterable"
+  },
+  {
+    "query": 61064,
+    "target": 59346,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61064#issuecomment-2619593000",
+    "text": "Not possible to use const string as enum value",
+    "canonical": "[proposal] Non widened string values should be valid enum values, like widened string values"
+  },
+  {
+    "query": 61059,
+    "target": 55671,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61059#issuecomment-2619708601",
+    "text": "constraint of type parameter should make effect in method declaration",
+    "canonical": "Instantiations of constrained generic signatures allow all assignments"
+  },
+  {
+    "query": 61046,
+    "target": 59997,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/61046#issuecomment-2613944903",
+    "text": "Property 'X' has no initializer and is not definitely assigned in the constructor",
+    "canonical": "[suggest] constructor init delegation with \"strictPropertyInitialization\""
+  },
+  {
+    "query": 60993,
+    "target": 58330,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/60993#issuecomment-2599786883",
+    "text": "Isolated declarations should infer `void` and `Promise<void>` for methods without return statements",
+    "canonical": "isolatedDeclarations should not have warning for functions that have no return statements"
+  },
+  {
+    "query": 60916,
+    "target": 52822,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/60916#issuecomment-2572157576",
+    "text": "Narrowing one value based on another is not preserved across repeat conditionals",
+    "canonical": "Truthiness narrowing does not work as expected with `&&`"
+  },
+  {
+    "query": 58701,
+    "target": 40316,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58701#issuecomment-2137988817",
+    "text": "Tuple Restriction Issue: Inconsistent Behavior with Array Methods",
+    "canonical": "Tuple should be readonly by default"
+  },
+  {
+    "query": 58681,
+    "target": 47027,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58681#issuecomment-2136003382",
+    "text": "Assignation of incorrect value doesn't type error",
+    "canonical": "Assignment operators allow assigning invalid values to literal types"
+  },
+  {
+    "query": 58457,
+    "target": 54063,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58457#issuecomment-2098748654",
+    "text": "Add generic to AggregateError",
+    "canonical": "Make AggregateError generic to represent error types"
+  },
+  {
+    "query": 58329,
+    "target": 57228,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58329#issuecomment-2079611504",
+    "text": "ESNext Set methods",
+    "canonical": "Add types for stage 3 \"set methods\" proposal"
+  },
+  {
+    "query": 58325,
+    "target": 57688,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58325#issuecomment-2096957369",
+    "text": "5.5.0 regression - importHelpers do not work with moduleResolution: bundler",
+    "canonical": "Combining `importHelpers: true` and `module: preserve` results in TS2354"
+  },
+  {
+    "query": 58241,
+    "target": 42384,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58241#issuecomment-2064785534",
+    "text": "Type guard for child not transitive parent object",
+    "canonical": "Type guard should infer the type of parent object when applied on a property"
+  },
+  {
+    "query": 58218,
+    "target": 26981,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58218#issuecomment-2061426056",
+    "text": "Type predicate covariant comparison is unsound",
+    "canonical": "Covariant assignability of type guard functions is unsound"
+  },
+  {
+    "query": 58179,
+    "target": 25083,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58179#issuecomment-2053544384",
+    "text": "computed property name in an interface error when using `[]` already",
+    "canonical": "Enum keys not accepted as computed properties if their name is not a valid identifier"
+  },
+  {
+    "query": 58158,
+    "target": 58074,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/58158#issuecomment-2052112250",
+    "text": "[nightly][regression] Wrong generic parameter inferred for constructed class instance",
+    "canonical": "Class infers wrong generic parameter since e1874f3"
+  },
+  {
+    "query": 55564,
+    "target": 55538,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55564#issuecomment-1697906807",
+    "text": "TS6133 triggered even when the 'using' keyword is used",
+    "canonical": "When using disposable, typescript should never report the variable as unused"
+  },
+  {
+    "query": 55563,
+    "target": 32495,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55563#issuecomment-1697805189",
+    "text": "Spreading an object allows adding incompatibly typed properties to an object",
+    "canonical": "Object spread can lead to unknown properties added [Regression v3.1.6]"
+  },
+  {
+    "query": 55553,
+    "target": 33912,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55553#issuecomment-1696486805",
+    "text": "Generic function return value not fully inferred through generic argument",
+    "canonical": "Relate control flow to conditional types in return types"
+  },
+  {
+    "query": 55549,
+    "target": 47595,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55549#issuecomment-1696071028",
+    "text": "\"typeof\" does not work with private properties of a class even when used in class methods",
+    "canonical": "Inability to use typeof on an ES private property"
+  },
+  {
+    "query": 55457,
+    "target": 40450,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55457#issuecomment-1688600384",
+    "text": "Check for import nonexistent module",
+    "canonical": "Always verify import path"
+  },
+  {
+    "query": 55345,
+    "target": 40328,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55345#issuecomment-1998130848",
+    "text": "importHelpers + module: CommonJS and moduleResolution: node16 emits not defined variables",
+    "canonical": "__importDefault without tslib in output when noEmitHelpers and importHelpers set to true"
+  },
+  {
+    "query": 55263,
+    "target": 45187,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55263#issuecomment-1665199087",
+    "text": "Separate removeComments parameter for js and d.ts",
+    "canonical": "tsconfig.json option removeComments removes comments from both declaration.d.ts and source .js files, it would be convenient to only remove comments from .js files."
+  },
+  {
+    "query": 55260,
+    "target": 26892,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55260#issuecomment-1664739830",
+    "text": "Overload Shows Everything",
+    "canonical": "Typescript Autocompletion Not Working For Function Overloads"
+  },
+  {
+    "query": 55220,
+    "target": 41730,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55220#issuecomment-1659358241",
+    "text": "Support `decodeURIComponent` in import url",
+    "canonical": "Add (relative) URL imports for modules"
+  },
+  {
+    "query": 55154,
+    "target": 36753,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55154#issuecomment-1650625802",
+    "text": "Function that returns never doesn't work when placed inside an object",
+    "canonical": "Type isn't narrowed if used after conditionally calling class method with never as return type"
+  },
+  {
+    "query": 55149,
+    "target": 49755,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/55149#issuecomment-1650102681",
+    "text": "`void` does not properly swallow the return type when used inside a generic (e.g. `Promise<void>`)",
+    "canonical": "Promise<non-void> not assignable to Promise<void> w/fn return type"
+  }
+]

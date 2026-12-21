@@ -1,0 +1,156 @@
+[
+  {
+    "query": 65075,
+    "target": 64490,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/65075#issuecomment-6544425849",
+    "text": "typescript/ast/scanner: scan() never advances past `#` not followed by an identifier start (7.1.0-beta)",
+    "canonical": "TypeScript 7.0.2 scanner does not advance on bare hash"
+  },
+  {
+    "query": 64983,
+    "target": 57553,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/64983#issuecomment-6749719527",
+    "text": "Module resolution: imports in a referenced `nodenext` ESM project resolve in CJS mode when the referencing project uses `bundler`",
+    "canonical": "Incorrect resolution of CJS types from dual-package dependency in multi-project build with mixed `ESNext/Bundler` and `NodeNext` modules"
+  },
+  {
+    "query": 64314,
+    "target": 9998,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/64314#issuecomment-5720680826",
+    "text": "False-positive `unintentional comparison` error with closures",
+    "canonical": "Trade-offs in Control Flow Analysis"
+  },
+  {
+    "query": 63920,
+    "target": 56885,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63920#issuecomment-5359036397",
+    "text": "Type infer of destruct params with rest params is not that precise",
+    "canonical": "When the initial element of the tuple is a rest element, it is not possible to correctly infer the type of the initial element."
+  },
+  {
+    "query": 63655,
+    "target": 38663,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63655#issuecomment-5015375931",
+    "text": "No type mismatch for records with enum keys inside object literal with dynamic key",
+    "canonical": "Union in a computed property allows any assignment to property value"
+  },
+  {
+    "query": 63645,
+    "target": 38963,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63645#issuecomment-4970481686",
+    "text": "Narrowing union types requires at least 2 members",
+    "canonical": "Exhaustiveness check does not work for tagged union when there is the only tag"
+  },
+  {
+    "query": 63490,
+    "target": 44253,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63490#issuecomment-4480192501",
+    "text": "Improve control-flow narrowing for Object.hasOwn(obj, key)",
+    "canonical": "Support for `Object.hasOwn` (`lib.d.ts` and narrowing)"
+  },
+  {
+    "query": 63416,
+    "target": 58992,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63416#issuecomment-4276891516",
+    "text": "JSDoc parser treats `@foo` inside fenced code blocks as a tag, breaking hover previews",
+    "canonical": "`getJSDocTags` detects decorators inside code blocks as JSDoc tags"
+  },
+  {
+    "query": 63332,
+    "target": 17473,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63332#issuecomment-4179453589",
+    "text": "instanceof narrowing should respect type parameter bounds for covariant types",
+    "canonical": "Infer constrained generic parameters after instanceof check"
+  },
+  {
+    "query": 63315,
+    "target": 23689,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63315#issuecomment-4148730562",
+    "text": "Error type constructor",
+    "canonical": "Proposal: new \"invalid\" type to indicate custom invalid states"
+  },
+  {
+    "query": 63266,
+    "target": 30825,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63266#issuecomment-4082874384",
+    "text": "Omit keyof any",
+    "canonical": "add stricter Omit helper type"
+  },
+  {
+    "query": 63264,
+    "target": 21985,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63264#issuecomment-4081968705",
+    "text": "Return statement required even when not needed",
+    "canonical": "narrowing to \"never\" by \"if\" statement does not exclude \"undefined\" return type"
+  },
+  {
+    "query": 63211,
+    "target": 19503,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/63211#issuecomment-3996505247",
+    "text": "switch case does not create separate block scope for let declarations",
+    "canonical": "Use before declaration errors when using let statements within a switch case "
+  },
+  {
+    "query": 62943,
+    "target": 60162,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62943#issuecomment-3704965042",
+    "text": "infer property setter type",
+    "canonical": "Ability to pick setter types (instead of getter types) in a mapped type"
+  },
+  {
+    "query": 62773,
+    "target": 62326,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62773#issuecomment-3544950895",
+    "text": "tsserver can not support esm module plugin. \"Skipped loading plugin xxx because it did not expose a proper factory function\"",
+    "canonical": "TypeScript plugins do not support ESM-only packages"
+  },
+  {
+    "query": 62756,
+    "target": 42690,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62756#issuecomment-3532459505",
+    "text": "Type mismatch not detected when spreading Readonly generic compared to mutable version",
+    "canonical": "Missing error when mistyped value overwrites property of spreaded generic type parameter"
+  },
+  {
+    "query": 62749,
+    "target": 61176,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62749#issuecomment-3521483587",
+    "text": "Typescript does not recognize undefined check with nested property called by an enum.",
+    "canonical": "Narrow object property indexed by bracket notation when the key is a known literal type, regardless of where the key comes from"
+  },
+  {
+    "query": 62691,
+    "target": 38520,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62691#issuecomment-3464093102",
+    "text": "Object.entries/values incorrectly narrows",
+    "canonical": "Object.values and Object.entries are unsound and inconsistent with Object.keys."
+  },
+  {
+    "query": 62624,
+    "target": 34955,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62624#issuecomment-3417427829",
+    "text": "`async` type narrowing",
+    "canonical": "Why doesn't awaiting a Promise<never> change reachability?"
+  },
+  {
+    "query": 62566,
+    "target": 38347,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62566#issuecomment-3382883600",
+    "text": "Completion does not show `Boolean.prototype.toString()` on boolean type expression",
+    "canonical": "Add missing `toString` declarations for base types that have them"
+  },
+  {
+    "query": 62498,
+    "target": 41901,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62498#issuecomment-3342296331",
+    "text": "Support alias for undefined in type annotation for local variable in a function",
+    "canonical": "Optional local variables"
+  },
+  {
+    "query": 62494,
+    "target": 4196,
+    "evidence": "https://github.com/microsoft/TypeScript/issues/62494#issuecomment-3337944718",
+    "text": "Negated Types",
+    "canonical": "Negated types"
+  }
+]

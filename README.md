@@ -6,9 +6,23 @@
 
 [Open the review desk](https://triagefinch.earnestfoxglove64.chatgpt.site) · [Evaluation JSON](https://triagefinch.earnestfoxglove64.chatgpt.site/api/model)
 
-TriageFinch helps maintainers sort GitHub issues. Compare predictions from two classifiers, see which words influenced a label, and find similar reports before saving your decision. The review desk leaves imported repositories unchanged. A separate GitHub Actions workflow labels new issues in the repository where you install it.
+TriageFinch helps maintainers decide which GitHub issues to read first. Scan up to 50 titles for similar reports, compare the suggested label with two other classifiers, and inspect the evidence before saving a correction. The web app leaves imported repositories unchanged. A separate GitHub Actions workflow adds suggestion labels where installed.
 
-**Try it in a minute.** Select demo issue 6. Both models suggest Question for a crash report. Change it to Bug, click **Save & next**, then open **History** to see the correction. In **Model lab**, inspect the confusion matrix and open examples of misclassified issues.
+### Try it in one minute
+
+1. Open **Scan**. The demo compares 45 pairs. Reports #9 and #10 both describe a frozen login screen without sharing any content words.
+2. Open #6 under **Review next**. The classifier suggests Question, but the crash warning flags the mistake. Choose Bug, select **Save & next**, and check **History**.
+3. In **Model lab**, inspect the results on unseen repositories and the linked TypeScript reports behind the duplicate benchmark.
+
+### What changed in 6.0
+
+| Test | Previous default | Current | What it measures |
+| --- | ---: | ---: | --- |
+| Leave one project out | 327/1,080 | 516/1,080 | Correct forced labels across four projects |
+| Grouped five-fold validation | 627/1,080 | 629/1,080 | Correct forced labels when projects can appear in training and testing |
+| Duplicate in first three results | 19/30 | 26/30 | Linked report found in a separate, fixed pool of 30 candidates |
+
+The largest gains came from cross-project transfer and duplicate retrieval. Classification remains fallible. Review suggestions before acting.
 
 ## Run locally
 
@@ -47,7 +61,7 @@ The Node adapter and hosted Worker share a Fetch handler. A build step embeds th
 
 ## Evaluation
 
-The training set contains 1,080 public titles across pandas, TypeScript, GitHub CLI and Typer, with 270 titles per class. Five stratified outer folds measure performance. Within each training fold, three inner folds select unigrams or unigrams plus bigrams and tune linear model regularization by macro F1. Each fit learns its own vocabulary and IDF. Class labels come from repository tags and can be noisy.
+The training set contains 1,080 public titles across pandas, TypeScript, GitHub CLI and Typer, with 270 titles per class. Five stratified outer folds measure performance. For the older learned baselines, within each training fold, three inner folds select unigrams or unigrams plus bigrams and tune linear model regularization by macro F1. Each fit learns its own vocabulary and IDF. Class labels come from repository tags and can be noisy.
 
 | Classifier | Accuracy | Macro F1 |
 | --- | ---: | ---: |
@@ -55,10 +69,22 @@ The training set contains 1,080 public titles across pandas, TypeScript, GitHub 
 | Multinomial Naive Bayes | 58.06% | 0.5817 |
 | Logistic regression | 56.76% | 0.5694 |
 | Linear SVM | 55.46% | 0.5557 |
+| Intent v6 | 58.24% | 0.5865 |
 
 Naive Bayes classified 627 of 1,080 outer-fold titles correctly. Its approximate Wilson 95% interval is 55.09–60.97%. Overlapping training folds, model selection and related reports limit this interpretation. The small differences between the learned models do not establish statistically significant superiority.
 
-**Transfer is the main weakness.** Logistic regression scored 34.91–37.88% when each entire repository was held out. Some projects lack labels that others use. The interface flags disagreement, unknown vocabulary or a top-two weight gap below 0.10. Agreement can still be wrong. The displayed weights are uncalibrated. Priority uses explicit outage or data-loss phrases. The duplicate ranker combines word overlap with latent semantic analysis and a small software vocabulary. No labeled duplicate benchmark was available to establish a cutoff.
+**Transfer remains difficult.** Intent v6 is a class-balanced logistic regression with fixed C=2. It combines word unigrams and bigrams with six binary cues covering failure language, exceptions, requests, references, help and question structure. Each fold learns its own TF-IDF vocabulary. Leave-one-project-out training excludes titles matching normalized test titles. We compare with the previous default, Naive Bayes, retrained on the same partitions with vocabulary selection inside training.
+
+| Unseen repository | Titles | Naive Bayes | Intent v6 |
+| --- | ---: | ---: | ---: |
+| GitHub CLI | 193 | 26.94% | 55.44% |
+| Typer | 66 | 21.21% | 48.48% |
+| TypeScript | 228 | 30.26% | 46.93% |
+| pandas | 593 | 32.38% | 45.53% |
+
+These are title-weighted, forced-choice experiments on known datasets. The Typer sample only contains questions and the TypeScript sample lacks documentation. In the transfer experiment the app's unknown-word rule would withhold 33 labels, leaving 507 correct out of 1,047 suggestions. In five-fold evaluation it would withhold 12 and get 622 of 1,068 correct. See [all counts and confusion matrices](ml/intent-results.json).
+
+**Review policy.** The app flags unknown vocabulary, a top weight below 0.50, a gap below 0.10, disagreement with Naive Bayes or explicit crash/outage language with a non-Bug prediction. High priority uses explicit outage or data-loss phrases. The published weights are uncalibrated. Temperature scaling fit on inner training folds slightly worsened outer-fold log loss from 1.00478 to 1.00553, so we kept raw model weights. Model lab shows observed accuracy by score range. No visitor data is needed for inference training.
 
 The historical 65% result used a different V3 classifier on 80 reused pandas titles. Those titles share no IDs or exact normalized titles with training. Near duplicates remain possible. Do not compare that figure directly to cross-validation. See [the report](ml/report.json) for per-class metrics, matrices and logistic regression error examples.
 
@@ -71,6 +97,8 @@ python -m pip install -r ml/requirements.txt
 python ml/fetch_titles.py
 python ml/evaluate.py titles.local.json
 python ml/semantic.py titles.local.json
+python ml/intent.py titles.local.json
+node scripts/benchmark.mjs
 npm test
 ```
 
@@ -86,14 +114,25 @@ The evaluation script rewrites the model and report files. Review the diff befor
 | GET | /health | Service status |
 | GET | /api/model | Metrics and data audit |
 | GET | /api/issues?repo=NaturalNode/natural | Public issues among the latest 50 open entries, with legacy labels |
-| POST | /api/review | V4 labels, evidence, priority and uncertainty |
-| POST | /api/triage | V3 fields, V4 review and ranked matches |
+| POST | /api/scan | Label a batch and compare all pairs |
+| POST | /api/review | Intent v6 labels, evidence, priority and uncertainty |
+| POST | /api/triage | V3 fields, Intent v6 review and ranked matches |
 | POST | /api/classify | V3 classification |
 | POST | /api/similar | Ranked candidates |
 
 ```sh
 curl http://127.0.0.1:3000/api/triage -H 'Content-Type: application/json' -d '{"text":"CSV export fails","candidates":["CSV export error","Add themes"]}'
 ```
+
+### Scan a queue
+
+```sh
+curl -sS https://triagefinch.earnestfoxglove64.chatgpt.site/api/scan \
+  -H 'Content-Type: application/json' \
+  -d '{"titles":["Application freezes during login","App hangs while signing in","Data loss on export"]}'
+```
+
+The response includes `issues` in input order, `compared` and the 50 highest-scoring positive `pairs`. Pair indices `i` and `j` are zero-based. Each title is encoded once. Pair comparisons grow quadratically, so the endpoint caps input at 50 nonblank titles of up to 512 UTF-16 units each (1,225 pairs). The app shows pairs at 35% or above in Scan and individual matches at 15% or above in Review. These are display filters only. Dismissals last until reload or queue replacement. A scan never writes to review history.
 
 JSON requests allow 64 KiB, up to 50 candidates and 4,000 UTF-16 units per string. Only similarity requires candidates. GitHub imports use a one-minute bounded cache for anonymous requests. The dashboard can retry directly from the browser when the server is throttled. For local development, set a public-read-only GITHUB_TOKEN on the loopback server. Never put a token in the frontend or commit .env.
 
@@ -107,7 +146,21 @@ POST /api/history requires Content-Type application/json and X-TriageFinch revie
 
 ## Duplicate ranking
 
-Try demo reports 9 and 10. The pair shares no exact content terms. The matcher recognizes related login and freeze concepts. A 64-dimensional truncated SVD projection trained on TF-IDF vectors from the 1,080 training titles also captures statistical associations. The final score takes the maximum of lexical cosine, normalized concept cosine and a blend of 65% latent cosine and 35% concept cosine. These weights are heuristics. Inspect the individual scores before treating two reports as duplicates. The classification accuracy table measures label predictions only.
+The ranker blends queue-weighted word cosine (55%), character trigram overlap (25%) and semantic similarity (20%). The semantic component takes the larger of concept overlap and a blend of latent similarity (65%) and concept overlap (35%). Pure latent matches without a shared concept get a fourfold discount. Exact lexical cosine scores of one stay at one. Pairs sharing at least two concepts with semantic scores of 0.70 or more can retain the higher semantic score. The 64-dimensional latent model uses the classification training titles. Scores depend on the candidate pool.
+
+### Reproduce the duplicate benchmark
+
+Run `node scripts/benchmark.mjs` offline. It exercises the actual similarity API handler and checks individual ranks against [the committed report](ml/retrieval.json). Use `--write` only to regenerate the report after a deliberate change.
+
+| Separate check, 30 queries | First | Top 3 | Top 5 | Mean reciprocal rank |
+| --- | ---: | ---: | ---: | ---: |
+| Word overlap | 15 | 23 | 25 | 0.6459 |
+| Previous maximum of word and semantic scores | 10 | 19 | 20 | 0.5040 |
+| Current ranker | 18 | 26 | 26 | 0.7449 |
+
+[Development](ml/duplicates.json) contains 22 pairs used to refine the ranker. The [separate check](ml/duplicates-validation.json) contains 30 older pairs collected after fixing the scoring formula. Each entry cites a public comment on a closed microsoft/TypeScript issue labeled Duplicate that explicitly points to an earlier issue. We excluded repeated targets and checked issue IDs against the classification split. Each query searches its split's fixed pool of linked targets. A tie receives the worst tied rank. MRR averages the reciprocal of each linked target's rank.
+
+This is a small retrospective test on one repository. Other candidates can also be relevant, the pool can contain later reports, and every query has a known match. It does not measure false alarms on new issues with no duplicate. Keep human verification and reserve a new dataset for future changes.
 
 ## GitHub issue bot
 

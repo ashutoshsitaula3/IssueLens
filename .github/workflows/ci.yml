@@ -14,6 +14,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run coverage
+      - name: Verify duplicate ranks against cited reports
+        run: node scripts/benchmark.mjs
       - run: npm run build && npm run validate
       - name: Exercise the bot without changing a live issue
         run: node --test bot.test.js
@@ -34,3 +36,4 @@ jobs:
           curl -fsS http://127.0.0.1:3100/finch.svg | grep -F '<title>TriageFinch</title>'
           curl -fsS -H 'Content-Type: application/json' -d '{"text":"Application freezes during login","candidates":["App hangs while signing in"]}' http://127.0.0.1:3100/api/similar | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8')).matches[0]; if(m.lexical!==0||!(m.semantic>0.8)) process.exit(1)"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/history)" = 401
+          curl -fsS -H 'Content-Type: application/json' -d '{"titles":["Application freezes during login","App hangs while signing in","Data loss on export"]}' http://127.0.0.1:3100/api/scan | node -e "const r=JSON.parse(require('fs').readFileSync(0,'utf8'));if(r.compared!==3||r.issues[2].priority!=='High'||r.pairs[0].i!==0||r.pairs[0].j!==1)process.exit(1)"
