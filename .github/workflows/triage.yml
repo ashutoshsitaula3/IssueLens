@@ -1,4 +1,4 @@
-name: Suggest an issue label
+name: TriageFinch issue labeling
 on:
   issues:
     types: [opened]
@@ -18,5 +18,5 @@ jobs:
           node-version: 22
       - run: node scripts/bot.mjs
         env:
-          ISSUELENS_APPLY: 'yes'
+          TRIAGEFINCH_APPLY: 'yes'
           GITHUB_TOKEN: ${{ github.token }}

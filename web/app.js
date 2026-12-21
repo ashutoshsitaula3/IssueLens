@@ -11,7 +11,7 @@ const sample=['Export fails with a KeyError on empty columns','Add support for d
 let items=[],current,version=0,result,timer,report
 function notify(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
 async function api(path,body){
- const res=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})
+ const res=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json',...(path==='history'?{'X-TriageFinch':'review'}:{})},body:JSON.stringify(body)}:{})
  if(!res.headers.get('content-type')?.includes('json'))throw Error('Could not reach the API.')
  const data=await res.json()
  if(!res.ok)throw Object.assign(Error(data.error),{status:res.status})
@@ -244,7 +244,7 @@ function docs(){
  const el=$('docs');heading(el,'API reference','Send JSON to '+location.origin+'. Public inference. History requires sign-in.')
  const panel=make(el,'div','','panel')
  for(const [path,description] of Object.entries({
- 'GET /api/session':'Current storage mode and sign-in status.', 'GET or POST /api/history':'Signed-in review history. Writes require the X-IssueLens review header.', 'GET /health':'Service status.','GET /api/model':'Recorded evaluation, class metrics, error examples and holdouts.',
+ 'GET /api/session':'Current storage mode and sign-in status.', 'GET or POST /api/history':'Signed-in review history. Writes require the X-TriageFinch review header.', 'GET /health':'Service status.','GET /api/model':'Recorded evaluation, class metrics, error examples and holdouts.',
  'GET /api/issues?repo=NaturalNode/natural':'Open issues among the latest 50 entries. GitHub may throttle this endpoint.',
  'POST /api/review':'Version 4 scores, word contributions, second opinion and a review flag.',
  'POST /api/triage':'Returns the original fields plus review and ranked matches. Optional candidates.',

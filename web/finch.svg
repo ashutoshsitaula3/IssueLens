@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>TriageFinch</title>
+ <rect width="64" height="64" rx="14" fill="#0b1d36"/>
+ <path fill="#13b7ab" d="M5 53 23 29 37 27 23 46Z"/>
+ <path fill="#49f2d0" d="M16 39 36 13 46 12 53 21 47 36 34 47Z"/>
+ <path fill="#c8fff6" d="M34 47 29 36 53 21 47 36Z"/>
+ <path fill="#079d98" d="M16 39 7 13 39 30Z"/>
+ <path fill="#72ffe2" d="M7 13 29 19 39 30Z"/>
+ <path fill="#ffb658" d="M53 21 49 16 61 21Z"/>
+ <circle cx="44" cy="19" r="2.5" fill="#0b1d36"/>
+</svg>

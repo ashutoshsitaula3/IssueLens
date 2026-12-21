@@ -4,6 +4,7 @@ import logistic from '../ml/logistic-v4.json' with {type:'json'}
 import report from '../ml/report.json' with {type:'json'}
 import {readFileSync} from 'node:fs'
 const readAsset=file=>readFileSync(new URL('../web/'+file,import.meta.url),'utf8')
+const finch=readAsset('finch.svg')
 const page=readAsset('index.html'),css=readAsset('style.css'),client=readAsset('app.js')
 // Match the offline vectorizer, including term frequency and L2 normalization.
 function predict(model,text){
@@ -126,11 +127,11 @@ async function repositoryIssues(repo,token){
   if(!token&&cache.get(repo)?.until>Date.now())return json(cache.get(repo).value)
   try{
     if(token){
-      const meta=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token,'User-Agent':'IssueLens-triage'},redirect:'manual'})
+      const meta=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token,'User-Agent':'TriageFinch-triage'},redirect:'manual'})
       if(!meta.ok||(await meta.json()).private!==false)return error('Public repository unavailable.',404)
     }
     const response=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&per_page=50',{
-      headers:{Accept:'application/vnd.github+json','User-Agent':'IssueLens-triage',...(token?{Authorization:'Bearer '+token}:{})},redirect:'manual'
+      headers:{Accept:'application/vnd.github+json','User-Agent':'TriageFinch-triage',...(token?{Authorization:'Bearer '+token}:{})},redirect:'manual'
     })
     if(response.status===404)return error('Public repository not found.',404)
     if([403,429].includes(response.status))return error('GitHub limited requests. Paste titles manually or retry later.',429)
@@ -160,6 +161,7 @@ async function route(request,env){
   if(request.method==='GET'){
     if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8'}})
     if(path==='/app.js')return new Response(client,{headers:{'content-type':'text/javascript;charset=utf-8'}})
+    if(path==='/finch.svg')return new Response(finch,{headers:{'content-type':'image/svg+xml'}})
     if(path==='/style.css')return new Response(css,{headers:{'content-type':'text/css;charset=utf-8'}})
     if(path==='/api/model')return json({...report,release:'5.0',legacy:{source:learned.sources.join(', '),evaluationSource:'pandas-dev/pandas',training:learned.train,evaluation:learned.test,baselineCorrect:learned.correct[0],correct:learned.correct[1],terms:evidence.size}})
     if(path==='/api/issues')return repositoryIssues(new URL(request.url).searchParams.get('repo'),env.GITHUB_TOKEN)
@@ -206,7 +208,7 @@ async function accountRoute(request,env,path){
     return json({rows:rows.results.map(r=>JSON.parse(r.payload))})
   }
   if(request.method!=='POST')return error('Use GET or POST.',405)
-  if(request.headers.get('x-issuelens')!=='review'||!request.headers.get('content-type')?.startsWith('application/json'))return error('Missing review headers.',403)
+  if((request.headers.get('x-triagefinch')??request.headers.get('x-issuelens'))!=='review'||!request.headers.get('content-type')?.startsWith('application/json'))return error('Missing review headers.',403)
   const data=await bodyJSON(request)
   if(data instanceof Response)return data
   if(data?.operation==='clear'){

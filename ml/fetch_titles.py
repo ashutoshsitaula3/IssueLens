@@ -4,7 +4,7 @@ from pathlib import Path
 
 out=Path('titles.local.json')
 existing={row['id']:row for row in json.loads(out.read_text())} if out.exists() else {}
-headers={'User-Agent':'IssueLens-dataset'}
+headers={'User-Agent':'TriageFinch-dataset'}
 if os.getenv('GITHUB_TOKEN'):
     headers['Authorization']='Bearer '+os.environ['GITHUB_TOKEN']
 split=json.loads(Path('split.json').read_text())

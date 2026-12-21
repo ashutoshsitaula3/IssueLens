@@ -6,7 +6,7 @@ const host=process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT || 3000)
 const DB=connect(process.env.DATABASE_PATH||'reviews.sqlite')
 function localIdentity(req){
- const key=process.env.ISSUELENS_LOCAL_TOKEN
+ const key=process.env.TRIAGEFINCH_LOCAL_TOKEN??process.env.ISSUELENS_LOCAL_TOKEN
  if(!key||key.length<32)return null
  const received=Buffer.from(req.headers.authorization||'')
  const expected=Buffer.from('Bearer '+key)
@@ -22,4 +22,4 @@ http.createServer(async (req,res)=>{
   } catch {
     res.writeHead(400).end()
   }
-}).listen(port,host,()=>console.log('IssueLens on port '+port))
+}).listen(port,host,()=>console.log('TriageFinch on port '+port))

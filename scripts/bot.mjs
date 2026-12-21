@@ -13,13 +13,13 @@ export async function applyLabel(repo,number,label,token,send=fetch){
  const post=(path,body)=>send('https://api.github.com/repos/'+repo+path,{
   method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/vnd.github+json'},body:JSON.stringify(body)
  })
- const create=await post('/labels',{name:label,color:'BCE8D7',description:'IssueLens suggestion for maintainer review'})
+ const create=await post('/labels',{name:label,color:'BCE8D7',description:'TriageFinch suggestion for maintainer review'})
  if(!create.ok&&create.status!==422)throw Error('Cannot create label: '+create.status)
  const add=await post('/issues/'+number+'/labels',{labels:[label]})
  if(!add.ok)throw Error('Cannot attach suggestion: '+add.status)
 }
 
-if(process.env.GITHUB_EVENT_NAME==='issues'&&process.env.ISSUELENS_APPLY==='yes'){
+if(process.env.GITHUB_EVENT_NAME==='issues'&&process.env.TRIAGEFINCH_APPLY==='yes'){
  const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'))
  if(event.action==='opened'&&!event.issue.pull_request&&event.repository.full_name===process.env.GITHUB_REPOSITORY){
   const label=await suggest(event.issue.title)

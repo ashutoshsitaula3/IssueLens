@@ -1,4 +1,4 @@
-name: IssueLens checks
+name: TriageFinch checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -20,9 +20,9 @@ jobs:
       - name: Build and test the Docker image
         run: |
           set -eu
-          docker build -t issuelens:ci .
-          docker run -d --name lens -p 127.0.0.1:3100:3000 issuelens:ci
-          trap 'docker logs lens; docker rm -f lens' EXIT
+          docker build -t triagefinch:ci .
+          docker run -d --name triagefinch -p 127.0.0.1:3100:3000 triagefinch:ci
+          trap 'docker logs triagefinch; docker rm -f triagefinch' EXIT
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:3100/health | grep -F '"ok"'
           curl -fsS -H 'Content-Type: application/json' -d '{"text":"Application freezes during login","candidates":["App hangs while signing in"]}' http://127.0.0.1:3100/api/similar | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8')).matches[0]; if(m.lexical!==0||!(m.semantic>0.8)) process.exit(1)"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/history)" = 401

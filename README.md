@@ -1,8 +1,12 @@
-# IssueLens
+# <img src="web/finch.svg" alt="" width="46" align="center"> TriageFinch
 
-[Open the review desk](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site) · [Evaluation JSON](https://issuelens-lab-82f.earnestfoxglove64.chatgpt.site/api/model)
+**Find patterns. Resolve faster.**
 
-Maintainers need to route reports, spot repeated problems and decide when a suggested label is unreliable. IssueLens compares two classifiers, ranks related titles and records the reviewer's final decision without changing imported repositories. A separate GitHub Actions workflow labels newly opened issues in the repository where it is installed.
+[![TriageFinch checks](https://github.com/ashutoshsitaula3/TriageFinch/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutoshsitaula3/TriageFinch/actions/workflows/ci.yml)
+
+[Open the review desk](https://triagefinch.earnestfoxglove64.chatgpt.site) · [Evaluation JSON](https://triagefinch.earnestfoxglove64.chatgpt.site/api/model)
+
+TriageFinch helps maintainers sort GitHub issues. Compare predictions from two classifiers, see which words influenced a label, and find similar reports before saving your decision. The review desk leaves imported repositories unchanged. A separate GitHub Actions workflow labels new issues in the repository where you install it.
 
 **Try it in a minute.** Select demo issue 6. Both models suggest Question for a crash report. Change it to Bug, click **Save & next**, then open **History** to see the correction. In **Model lab**, inspect the confusion matrix and open examples of misclassified issues.
 
@@ -22,7 +26,7 @@ npm run coverage
 npm run build && npm run validate
 ```
 
-To run in Docker, use `docker build -t issuelens .` and `docker run --rm -p 127.0.0.1:3000:3000 issuelens`.
+To run in Docker, use `docker build -t triagefinch .` and `docker run --rm -p 127.0.0.1:3000:3000 triagefinch`.
 
 ## Architecture
 
@@ -97,9 +101,9 @@ JSON requests allow 64 KiB, up to 50 candidates and 4,000 UTF-16 units per strin
 
 The public deployment uses Sign in with ChatGPT. The hosting layer supplies the verified user ID. The Worker scopes reads, inserts and deletion to this ID in D1. Sign in **before** saving to sync a decision. Guest decisions remain in browser storage. Signing in does not copy them. The newest 100 account decisions include titles, labels, timestamps and source references. Comparison lists stay local. Use History → Clear to delete the current history.
 
-The standalone Node server ignores hosted identity headers and uses SQLite. For a local single-user API, set a random ISSUELENS_LOCAL_TOKEN of at least 32 characters in the process environment and use it as a bearer credential. Browser visitors to the standalone demo use guest mode. For Docker persistence mount a named volume at /data. Do not expose a local token over unencrypted networks.
+The standalone Node server ignores hosted identity headers and uses SQLite. For a local single-user API, set a random TRIAGEFINCH_LOCAL_TOKEN of at least 32 characters in the process environment and use it as a bearer credential. Browser visitors to the standalone demo use guest mode. For Docker persistence mount a named volume at /data. Do not expose a local token over unencrypted networks.
 
-POST /api/history requires Content-Type application/json and X-IssueLens review. A save body has title, repo, number (positive integer), suggested and label. Sending {"operation":"clear"} clears the authenticated user's reviews.
+POST /api/history requires Content-Type application/json and X-TriageFinch review. A save body has title, repo, number (positive integer), suggested and label. Sending {"operation":"clear"} clears the authenticated user's reviews.
 
 ## Duplicate ranking
 
